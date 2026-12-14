@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a2925">
+<title>黑膠唱盤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2b2a26;--bg2:#4c483f;--glow:rgba(150,178,174,.42);--acc:#a6dfd7;--ink:#f5f3ef;--mute:rgba(245,243,239,.55);
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#1c1b19;color:var(--ink);font:16px/1.4 var(--ui);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,[tabindex]:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.glass{background:rgba(32,32,32,.42);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.22)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 背景 -->
+<style>
+#bg{position:fixed;inset:0;background:radial-gradient(55% 60% at 0% 0%,var(--glow),transparent 72%),radial-gradient(70% 60% at 55% 105%,var(--bg2),transparent 75%),linear-gradient(160deg,var(--bg2),var(--bg) 55%);transition:opacity .8s}
+#bg::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.35))}
+</style>
+<div id="bg"></div>
+
+<!-- 唱盤主畫面 -->
+<style>
+.view{position:fixed;inset:0;opacity:0;visibility:hidden;transform:scale(.975);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1),visibility .5s}
+.view.on{opacity:1;visibility:visible;transform:none}
+#vPlayer.view:not(.on){transform:scale(1.03)}
+#stage{position:absolute;inset:0;width:100%;height:100%}
+#slide{transition:transform .65s cubic-bezier(.65,0,.3,1),opacity .65s}
+#sheen{mix-blend-mode:screen;pointer-events:none}
+#armG{cursor:grab}
+</style>
+<section id="vPlayer" class="view on" aria-label="唱盤">
+  <svg id="stage" role="img" aria-label="唱片封套、旋轉中的黑膠唱片與唱臂"></svg>
+</section>
+
+<!-- 唱片架 -->
+<style>
+.topbar{position:absolute;top:calc(22px + var(--st));left:calc(22px + var(--sl));right:calc(22px + var(--sr));display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:3}
+.ico{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none}
+.seg{display:flex;padding:5px;border-radius:34px}
+.seg button{height:54px;padding:0 30px;border-radius:28px;color:var(--mute);font-size:19px;font-weight:500;transition:background .3s,color .3s}
+.seg button.on{background:rgba(255,255,255,.13);color:#fff}
+#sbox{position:absolute;top:calc(100px + var(--st));left:50%;transform:translate(-50%,-10px);width:min(560px,90vw);display:flex;gap:8px;z-index:3;opacity:0;visibility:hidden;transition:.3s}
+#sbox.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#sbox input{flex:1;height:52px;border-radius:26px;padding:0 20px;font:16px var(--ui);color:#fff;outline:0}
+#sbox input::placeholder{color:var(--mute)}
+#sbox button{height:52px;padding:0 18px;border-radius:26px;font-size:15px;white-space:nowrap}
+#shelf{position:absolute;left:0;right:0;top:calc(150px + var(--st));bottom:calc(150px + var(--sb));display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;perspective:1700px;scroll-snap-type:x proximity;padding:0 34vw 0 3vw;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+#shelf::-webkit-scrollbar{display:none}
+.alb{--h:min(64vh,620px,95vw);flex:none;width:calc(var(--h)*.36);height:var(--h);position:relative;transform-style:preserve-3d;scroll-snap-align:center;cursor:pointer;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.alb:hover{transform:translateY(-10px)}
+.alb.pick{transform:translateY(-34px)}
+.spine{position:absolute;left:0;top:0;bottom:0;width:calc(var(--h)*.058);background:var(--sc,#202020);color:var(--sx,#fff);display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);font-size:calc(var(--h)*.03);white-space:nowrap;overflow:hidden;box-shadow:inset 1px 0 0 rgba(255,255,255,.14),inset -2px 0 4px rgba(0,0,0,.25);transition:filter .3s}
+.spine b{font-weight:800;margin-inline-end:.55em}
+.spine i{font-style:normal;opacity:.85}
+.face{position:absolute;left:calc(var(--h)*.058);top:0;width:var(--h);height:var(--h);transform-origin:left center;transform:rotateY(64deg);background:#2a2a2a;overflow:hidden;transition:filter .3s}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,0) 28%,rgba(255,255,255,.05) 70%,rgba(0,0,0,.25))}
+#shelfMsg{position:absolute;left:0;right:0;top:45%;text-align:center;color:var(--mute);font-size:17px}
+</style>
+<section id="vLib" class="view" aria-label="唱片架">
+  <div class="topbar">
+    <button class="ico glass" id="libBack" aria-label="回到唱盤" data-i="bars"></button>
+    <div class="seg glass" role="tablist">
+      <button class="on" data-tab="albums" role="tab">專輯</button>
+      <button data-tab="playlists" role="tab">歌單</button>
+    </div>
+    <button class="ico glass" id="libSearch" aria-label="搜尋" data-i="search"></button>
+  </div>
+  <div id="sbox"><input id="sIn" class="glass" placeholder="搜尋專輯或藝人" autocomplete="off" enterkeyhint="search"><button id="sGo" class="glass">在 Spotify 搜尋</button></div>
+  <div id="shelf"></div>
+  <div id="shelfMsg"></div>
+</section>
+
+<!-- 隊列 -->
+<style>
+.vt{position:absolute;top:calc(34px + var(--st));left:0;right:0;margin:0;text-align:center;font-weight:600;font-size:22px}
+#qRow{position:absolute;left:0;right:0;top:calc(96px + var(--st));bottom:calc(130px + var(--sb));display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-left:var(--sl)}
+#qRow::-webkit-scrollbar{display:none}
+.qi{flex:none;width:clamp(240px,28vw,440px);border-left:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;justify-content:center;gap:clamp(24px,5vh,64px);scroll-snap-align:start;cursor:pointer;position:relative;padding-bottom:4vh}
+.qi:first-child{border-left:0}
+.qi .art{width:96%;margin-left:2%;aspect-ratio:1;transform:rotate(var(--r));transition:transform .5s cubic-bezier(.2,.8,.2,1);box-shadow:0 30px 60px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.3);background:#333}
+.qi:hover .art{transform:rotate(0deg) translateY(-8px)}
+.qi .art img{width:100%;height:100%;object-fit:cover;display:block}
+.qt{padding:0 8%;display:grid;gap:4px}
+.qt b{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qt span{color:var(--mute);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--acc);font-weight:600}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px}
+.eq i{width:3px;background:var(--acc);border-radius:1px;animation:eq 1s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+@keyframes eq{from{height:3px}to{height:12px}}
+body:not(.playing) .eq i{animation-play-state:paused}
+#qMsg{position:absolute;left:0;right:0;top:45%;text-align:center;color:var(--mute)}
+</style>
+<section id="vQueue" class="view" aria-label="隊列">
+  <h2 class="vt">隊列</h2>
+  <div id="qRow"></div>
+  <div id="qMsg"></div>
+</section>
+
+<!-- 浮動按鈕與底部列 -->
+<style>
+.pv{transition:opacity .4s,visibility .4s}
+body:not([data-view=player]) .pv{opacity:0;visibility:hidden}
+#gear{position:fixed;top:calc(22px + var(--st));right:calc(22px + var(--sr));z-index:5}
+#more{position:fixed;bottom:calc(26px + var(--sb));right:calc(26px + var(--sr));z-index:5}
+#more svg{fill:currentColor;stroke:none}
+#styleBtn{position:fixed;bottom:calc(30px + var(--sb));left:calc(30px + var(--sl));width:58px;height:58px;border-radius:16px;z-index:5;display:grid;place-items:center;background:linear-gradient(160deg,#4a4a4c,#161617);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+#styleBtn canvas{width:44px;height:44px;border-radius:50%;transition:transform .5s}
+body.playing #styleBtn canvas{animation:spin 1.8s linear infinite}
+#dock{position:fixed;left:50%;bottom:calc(22px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border-radius:44px;z-index:6;background:rgba(26,26,26,.5)}
+.dk{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.62);transition:color .3s,background .3s}
+.dk:hover{background:rgba(255,255,255,.06)}
+.dk.on{color:#fff}
+.dk.on svg{stroke-width:2.2}
+#pill{display:flex;align-items:center;gap:14px;height:62px;width:clamp(230px,30vw,500px);padding:0 8px 0 10px;border-radius:31px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.08);cursor:pointer}
+.mini{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:repeating-radial-gradient(circle,#151515 0 1px,#0c0c0c 1px 2.5px);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 3px 8px rgba(0,0,0,.4);animation:spin 1.8s linear infinite;animation-play-state:paused}
+body.playing .mini{animation-play-state:running}
+.mini img{width:58%;height:58%;border-radius:50%;object-fit:cover}
+.pt{flex:1;display:grid;line-height:1.25;transition:opacity .4s}
+.pt b,.pt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt b{font-weight:600;font-size:17px}
+.pt span{font-size:16px;color:rgba(255,255,255,.8)}
+body:not([data-view=player]) .pt{opacity:.45}
+#pPlay{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex:none}
+#pPlay svg{width:28px;height:28px;fill:currentColor;stroke:none}
+</style>
+<button id="gear" class="ico glass pv" aria-label="設置" data-i="gear"></button>
+<button id="styleBtn" class="pv" aria-label="切換唱片樣式"><canvas id="styleCv" width="88" height="88"></canvas></button>
+<button id="more" class="ico glass pv" aria-label="更多" aria-haspopup="menu" data-i="more"></button>
+<nav id="dock" class="glass" aria-label="播放列">
+  <button class="dk" id="dLib" aria-label="唱片架" data-i="lib"></button>
+  <div id="pill" role="group" aria-label="正在播放">
+    <span class="mini"><img id="miniImg" alt="" crossorigin="anonymous"></span>
+    <span class="pt"><b id="pTitle">—</b><span id="pArtist"></span></span>
+    <button id="pPlay" aria-label="播放" data-i="play"></button>
+  </div>
+  <button class="dk" id="dQueue" aria-label="隊列" data-i="queue"></button>
+</nav>
+
+<!-- 更多選單 -->
+<style>
+#menu{position:fixed;right:calc(26px + var(--sr));bottom:calc(104px + var(--sb));width:320px;max-width:calc(100vw - 32px);border-radius:32px;padding:16px 14px 10px;z-index:8;color:#111;background:rgba(236,236,236,.74);-webkit-backdrop-filter:blur(34px) saturate(1.8);backdrop-filter:blur(34px) saturate(1.8);box-shadow:0 30px 70px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.6);transform-origin:90% 100%;transform:scale(.86);opacity:0;visibility:hidden;transition:transform .32s cubic-bezier(.2,.9,.3,1.15),opacity .2s,visibility .3s}
+#menu.on{transform:none;opacity:1;visibility:visible}
+.mtop{display:grid;grid-template-columns:1fr 1fr;padding:0 6px 12px;margin-bottom:6px;border-bottom:1px solid rgba(0,0,0,.1)}
+.mtop button{display:grid;justify-items:center;gap:6px;padding:10px 0;border-radius:18px;font-size:16px;font-weight:500}
+.mtop button:hover,.mrow:hover{background:rgba(0,0,0,.05)}
+#mLike.on svg{fill:#ff375f;stroke:#ff375f}
+.mrow{display:flex;gap:16px;align-items:center;padding:12px 14px;border-radius:18px;color:#111;text-decoration:none;font-size:19px;font-weight:500}
+.mrow small{display:block;color:#6b6b70;font-size:16px;font-weight:400;margin-top:2px}
+.mrow .bx{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none}
+.mrow .bx.w{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+</style>
+<div id="menu" role="menu">
+  <div class="mtop">
+    <button id="mLike" role="menuitem"><span data-i="heart"></span>喜愛</button>
+    <button id="mShare" role="menuitem"><span data-i="share"></span>分享</button>
+  </div>
+  <a class="mrow" id="mArtist" href="#" target="_blank" rel="noopener" role="menuitem"><span class="bx" data-i="mic"></span><span>前往藝人<small id="mArtistName">—</small></span></a>
+  <a class="mrow" id="mOpen" href="#" target="_blank" rel="noopener" role="menuitem"><span class="bx w" data-i="note"></span><span>在 Spotify 中打開</span></a>
+</div>
+
+<!-- 連接提示 -->
+<style>
+#connect{position:fixed;left:0;right:0;bottom:0;height:62%;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;padding:0 24px calc(132px + var(--sb));text-align:center;pointer-events:none;transition:opacity .5s,visibility .5s}
+#connect::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);background:linear-gradient(rgba(0,0,0,0),rgba(20,20,18,.25));-webkit-mask-image:linear-gradient(transparent,#000 55%);mask-image:linear-gradient(transparent,#000 55%)}
+#connect.off{opacity:0;visibility:hidden}
+#connect p{margin:0;max-width:520px;font-size:clamp(17px,1.9vw,21px);line-height:1.45;font-weight:500;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+#connect p b{font-weight:700}
+.cbtn{pointer-events:auto;width:min(470px,88vw);height:70px;border-radius:35px;background:#fff;color:#111;font-weight:700;font-size:clamp(19px,2vw,23px);box-shadow:0 12px 34px rgba(0,0,0,.3);transition:transform .2s}
+.cbtn:active{transform:scale(.97)}
+.clink{pointer-events:auto;font-size:clamp(17px,1.7vw,20px);color:rgba(255,255,255,.88);height:44px;padding:0 12px}
+</style>
+<div id="connect" class="off">
+  <p>透過 <b>連接 Spotify</b>，在黑膠唱盤中同步你正在收聽的歌曲。Spotify 開發模式需要 Premium 帳號。</p>
+  <button class="cbtn" id="cGo">連接至 Spotify</button>
+  <button class="clink" id="cDemo">先看看示範</button>
+</div>
+
+<!-- 設置面板 -->
+<style>
+#sheetWrap{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;-webkit-user-select:text;user-select:text}
+#sheetWrap.on{opacity:1;visibility:visible}
+.sheet{width:min(620px,94vw);height:min(820px,88vh);background:#f2f2f7;border-radius:40px;color:#111;position:relative;overflow:hidden;box-shadow:0 40px 110px rgba(0,0,0,.5);transform:translateY(40px) scale(.97);transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+#sheetWrap.on .sheet{transform:none}
+.shead{position:absolute;top:0;left:0;right:0;height:110px;z-index:3;display:flex;align-items:flex-start;justify-content:center;padding-top:38px;font-weight:700;font-size:22px;color:#fff;background:linear-gradient(rgba(150,150,154,.95),rgba(190,190,194,.6) 55%,rgba(242,242,247,0));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent);pointer-events:none}
+.sclose{position:absolute;left:18px;top:18px;z-index:4;width:60px;height:60px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.sclose svg{stroke-width:2.6;width:28px;height:28px}
+.pg{position:absolute;inset:0;overflow-y:auto;padding:88px clamp(18px,6%,44px) 44px;transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .42s;-webkit-overflow-scrolling:touch}
+.pg.r{transform:translateX(100%);visibility:hidden}
+.pg.l{transform:translateX(-28%);opacity:0;visibility:hidden}
+.card{border-radius:32px;padding:30px;color:#fff;position:relative;overflow:hidden;margin-bottom:28px;min-height:210px;display:flex;flex-direction:column;align-items:flex-start}
+.card h4{font-size:23px;margin:0 0 8px;font-weight:700;max-width:60%}
+.card p{margin:0;color:rgba(255,255,255,.82);font-size:18px;max-width:60%}
+.card .cta{margin-top:auto;height:50px;padding:0 26px;border-radius:25px;background:#fff;color:#111;font-weight:700;font-size:18px;position:relative;z-index:2}
+.card .cta.dim{background:rgba(255,255,255,.22);color:#fff}
+.c1{background:#232325}
+.c1 svg.art{position:absolute;right:28px;bottom:34px;width:38%;max-width:220px;stroke:#fff;stroke-width:3.4;fill:none}
+.c2{min-height:180px;background:radial-gradient(circle at 82% 55%,#0b0b16 0 14%,transparent 14.5%),repeating-radial-gradient(circle at 82% 55%,rgba(150,120,255,.0) 0 26px,rgba(150,120,255,.35) 28px,rgba(110,170,255,.18) 31px,rgba(150,120,255,0) 34px),linear-gradient(100deg,#07070b 30%,#1c1640)}
+.c2 .tile{position:absolute;right:34px;top:50%;transform:translateY(-50%) rotate(-3deg);width:110px;height:110px;border-radius:26px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.c2 .tile svg{width:58px;height:58px;stroke:#111;stroke-width:2.2}
+.sec{color:#8a8a8e;font-size:17px;margin:6px 6px 12px}
+.list{background:#fff;border-radius:26px;overflow:hidden;margin-bottom:26px}
+.li{display:flex;align-items:center;gap:12px;min-height:80px;padding:0 26px;font-size:20px;font-weight:600;width:100%;text-align:left;border-bottom:1px solid #e8e8ec;color:#111;position:relative}
+.li:last-child{border-bottom:0}
+button.li:hover{background:#fafafa}
+.li .v{margin-left:auto;color:#3c3c43;font-weight:400;font-size:19px}
+.li .chev{width:22px;height:22px;color:#3c3c43;stroke-width:2.4;flex:none}
+.li .v+.chev{margin-left:6px}
+.li .th{margin-left:auto;height:52px;width:52px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.25);animation:spin 6s linear infinite}
+.sw{-webkit-appearance:none;appearance:none;margin:0 0 0 auto;width:56px;height:34px;border-radius:17px;background:#e4e4e9;position:relative;cursor:pointer;transition:background .25s;flex:none}
+.sw::before{content:"";position:absolute;top:2px;left:2px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s}
+.sw:checked{background:#34c759}.sw:checked::before{transform:translateX(22px)}
+.fld{width:100%;height:54px;border-radius:16px;border:1px solid #d9d9df;padding:0 16px;font:16px var(--ui);background:#fff;color:#111;margin:6px 0 14px}
+.txt{font-size:17px;line-height:1.6;color:#3a3a3c}
+.txt ol{padding-left:22px;margin:8px 0 18px}.txt li{margin-bottom:8px}
+.txt code{background:#e9e9ee;padding:3px 8px;border-radius:8px;font-size:15px;overflow-wrap:anywhere}
+.txt a{color:#0a64d6}
+.pbtn{height:52px;padding:0 26px;border-radius:26px;background:#111;color:#fff;font-weight:700;font-size:17px}
+.pbtn.ghost{background:#e4e4e9;color:#111}
+.small{height:34px;padding:0 12px;border-radius:17px;background:#e4e4e9;font-size:14px;font-weight:600;margin-left:6px}
+.warn{color:#c2410c;font-size:15px}
+.status{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin-bottom:18px}
+.status i{width:10px;height:10px;border-radius:50%;background:#c7c7cc}.status.on i{background:#1ed760}
+.styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:26px}
+.sopt{background:#fff;border-radius:24px;padding:16px 12px;display:grid;justify-items:center;gap:10px;font-weight:600;font-size:16px;border:2px solid transparent;transition:border-color .2s}
+.sopt.on{border-color:#111}
+.sopt img{width:100%;max-width:150px;aspect-ratio:1;border-radius:50%;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.sopt small{font-weight:400;color:#8a8a8e;font-size:13px;text-align:center}
+</style>
+<div id="sheetWrap" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="sheet">
+    <button class="sclose" id="sClose" aria-label="關閉" data-i="x"></button>
+    <div class="shead" id="sTitle">設置</div>
+
+    <div class="pg" data-pg="main">
+      <div class="card c1">
+        <h4 id="accT">連接 Spotify</h4>
+        <p id="accS">同步正在播放的歌曲、唱片架與隊列</p>
+        <button class="cta" id="accBtn">立即開始</button>
+        <svg class="art" viewBox="0 0 220 150" aria-hidden="true"><rect x="4" y="18" width="212" height="128" rx="16"/><path d="M4 120h212"/><ellipse cx="96" cy="64" rx="74" ry="44"/><ellipse cx="96" cy="64" rx="52" ry="30"/><ellipse cx="96" cy="64" rx="30" ry="17" fill="#fff" fill-opacity=".25"/><circle cx="96" cy="64" r="3" fill="#fff"/><path d="M196 30 176 76l-26 10"/><circle cx="196" cy="30" r="7"/><rect x="22" y="128" width="22" height="9" rx="4.5"/><rect x="160" y="128" width="18" height="9" rx="4.5"/><rect x="184" y="128" width="18" height="9" rx="4.5"/></svg>
+      </div>
+      <div class="card c2">
+        <h4>全螢幕展示模式</h4>
+        <p>把平板變成桌上的唱盤，螢幕保持常亮</p>
+        <button class="cta dim" id="fsBtn">立即體驗</button>
+        <span class="tile" data-i="expand"></span>
+      </div>
+      <div class="sec">通用</div>
+      <div class="list">
+        <button class="li" data-go="style">唱片樣式<img class="th" id="styleTh" alt=""></button>
+        <button class="li" data-go="service">音樂服務<span class="v">Spotify</span><span data-i="chev"></span></button>
+        <button class="li" data-go="custom">個性化<span data-i="chev" style="margin-left:auto"></span></button>
+        <label class="li">螢幕常亮<input type="checkbox" class="sw" id="swWake"></label>
+        <button class="li" data-go="about">關於<span data-i="chev" style="margin-left:auto"></span></button>
+      </div>
+    </div>
+
+    <div class="pg r" data-pg="style">
+      <div class="styles" id="styleOpts"></div>
+      <p class="txt">彩膠與透明款的顏色取自每張專輯封面，換歌時會跟著變。底部左側的小唱片按鈕也能快速切換。</p>
+    </div>
+
+    <div class="pg r" data-pg="service">
+      <div class="status" id="svcStatus"><i></i><span>尚未連接</span></div>
+      <div class="txt">
+        <ol>
+          <li>到 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> 建立 App，勾選 Web API。</li>
+          <li>在 Redirect URIs 加入：<br><code id="redir"></code><button class="small" id="bCopy">複製</button></li>
+          <li>在 User Management 加入你的 Spotify 帳號 Email。</li>
+          <li>把 Client ID 貼在下面，按「登入並授權」。</li>
+        </ol>
+      </div>
+      <p class="warn" id="warn"></p>
+      <label class="sec" for="cid" style="display:block">Client ID</label>
+      <input id="cid" class="fld" autocomplete="off" spellcheck="false" placeholder="32 碼英數字">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="pbtn" id="bLogin">登入並授權</button>
+        <button class="pbtn ghost" id="bLogout" hidden>登出</button>
+      </div>
+    </div>
+
+    <div class="pg r" data-pg="custom">
+      <div class="list">
+        <label class="li">顯示唱片封套<input type="checkbox" class="sw" id="swSleeve"></label>
+        <label class="li">背景跟隨封面顏色<input type="checkbox" class="sw" id="swTint"></label>
+        <label class="li">唱片標籤環形文字<input type="checkbox" class="sw" id="swCredits"></label>
+      </div>
+      <div class="sec">自訂署名（印在唱片標籤上）</div>
+      <input id="signIn" class="fld" maxlength="40" placeholder="Pressed for your turntable">
+    </div>
+
+    <div class="pg r" data-pg="about">
+      <div class="txt">
+        <p><b>黑膠唱盤</b> 會讀取你在 Spotify 正在播放的內容，用封面顏色壓製一張專屬唱片。</p>
+        <p>聲音由你的 Spotify 裝置播放（手機、電腦或喇叭），這裡負責顯示與遙控：播放、暫停、切歌、從唱片架播放專輯或歌單、跳到隊列中的歌。</p>
+        <p>拖動唱臂也能暫停或繼續播放。鍵盤：空白鍵播放／暫停，左右鍵切歌。</p>
+        <p style="color:#8a8a8e">Spotify 開發模式需要 Premium，每個 App 最多 5 位授權使用者。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+#toast{position:fixed;top:calc(26px + var(--st));left:50%;transform:translate(-50%,-16px);opacity:0;padding:12px 22px;border-radius:24px;font-size:15px;z-index:30;pointer-events:none;transition:opacity .3s,transform .3s;max-width:84vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){
+  .ico{width:50px;height:50px}.ico svg.i{width:22px;height:22px}
+  .seg button{height:44px;padding:0 20px;font-size:16px}
+  .dk{width:46px;height:46px}#pill{height:54px;width:clamp(170px,52vw,320px);gap:10px}
+  .mini{width:38px;height:38px}#pPlay{width:42px;height:42px}
+  .pt b{font-size:15px}.pt span{font-size:14px}
+  #styleBtn{width:48px;height:48px;bottom:calc(92px + var(--sb))}#styleBtn canvas{width:36px;height:36px}
+  #more{bottom:calc(92px + var(--sb))}#menu{bottom:calc(156px + var(--sb))}
+  #connect{padding-bottom:calc(110px + var(--sb))}.cbtn{height:58px}
+  .sheet{height:92vh;border-radius:30px}.card{padding:22px;min-height:180px}.card h4{font-size:20px}.card p{font-size:16px}
+  .li{min-height:66px;font-size:18px;padding:0 20px}.li .th{height:44px;width:44px}
+  .styles{gap:8px}
+}
+</style>
+<div id="toast" class="glass" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 圖示 ---------- */
+const ic=(d,extra='')=>`<svg class="i" viewBox="0 0 24 24" ${extra}>${d}</svg>`;
+const I={
+  gear:ic('<path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><circle cx="12" cy="12" r="3.1"/>'),
+  more:ic('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>'),
+  lib:ic('<path d="M4.5 5v14M8.5 5v14M12.5 5.5l6.5 1.6v11.8l-6.5 1.6z"/>'),
+  queue:ic('<path d="M4 6h15M4 11h11M4 16h6"/><path d="M14.5 16.5a3.8 3.8 0 1 0 3.8-3.8h-1.8"/><path d="M17.8 11.2l-1.5 1.5 1.5 1.5"/>'),
+  play:ic('<path d="M7 4.6v14.8c0 .8.9 1.3 1.6.9l12-7.4c.6-.4.6-1.3 0-1.7l-12-7.4C7.9 3.3 7 3.8 7 4.6z"/>'),
+  pause:ic('<rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/>'),
+  bars:ic('<path d="M6 7v10M10 4v16M14 6v12M18 8.5v7"/>'),
+  search:ic('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/>'),
+  heart:ic('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'),
+  share:ic('<path d="M12 3.5v11M8 7.3l4-3.8 4 3.8"/><path d="M8.5 10.5H6.8A1.8 1.8 0 0 0 5 12.3v6.4a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8h-1.7"/>'),
+  mic:ic('<circle cx="16" cy="7.5" r="3.6"/><path d="M13.5 10l-8 8.8 1.7 1.7 8.8-8"/><path d="M5.5 18.8 3.8 20.5"/>'),
+  note:ic('<path d="M9 18V5.5l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/>'),
+  x:ic('<path d="M6 6l12 12M18 6 6 18"/>'),
+  chev:ic('<path d="M9 5l7 7-7 7"/>','style="width:22px;height:22px;color:#3c3c43;stroke-width:2.4"'),
+  back:ic('<path d="M15 5l-7 7 7 7"/>'),
+  expand:ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')
+};
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=I[e.dataset.i]);
+$('pPlay').innerHTML=I.play;
+['play','pause'].forEach(k=>I[k]=I[k].replace('fill="none"',''));
+$('pPlay').innerHTML=I.play;
+
+/* ---------- 設定 ---------- */
+const cfg=Object.assign({style:'classic',sleeve:true,credits:true,sign:'',tint:true,wake:false},store.get('vx_cfg')||{});
+const saveCfg=()=>store.set('vx_cfg',cfg);
+const STYLES={classic:['經典黑膠','純黑壓製'],marble:['流體彩膠','封面色流紋'],clear:['半透明','封面色透光']};
+
+/* ---------- 雜湊與雜訊 ---------- */
+const seedOf=s=>{let h=2166136261;for(const ch of String(s))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0};
+const rng=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return((seed^seed>>>14)>>>0)/4294967296};
+function hash(x,y,s){let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,1442695041);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967295}
+function vn(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+
+/* ---------- 封面取色 ---------- */
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h,s,l]}
+function hsl2rgb(h,s,l){const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return[f(0),f(8),f(4)]}
+const css=a=>`rgb(${a.map(Math.round).join(',')})`;
+function sample(img,n=36){try{const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.drawImage(img,0,0,n,n);return g.getImageData(0,0,n,n).data}catch(e){return null}}
+function palette(img,id){
+  const d=img&&sample(img);let best=null,bs=0,dk=[0,0,0],dn=0,av=[0,0,0],an=0;
+  if(d)for(let i=0;i<d.length;i+=4){const[h,s,l]=rgb2hsl(d[i],d[i+1],d[i+2]);const sc=s*(1-Math.abs(l-.55)*1.5);if(sc>bs){bs=sc;best=[h,s,l]}
+    av[0]+=d[i];av[1]+=d[i+1];av[2]+=d[i+2];an++;if(l<.3){dk[0]+=d[i];dk[1]+=d[i+1];dk[2]+=d[i+2];dn++}}
+  const vivid=best&&bs>.12,hue=vivid?best[0]:(seedOf(id)%360)/360,sat=vivid?Math.min(.7,Math.max(.38,best[1])):.4;
+  const avg=an?av.map(v=>v/an):[60,60,60],[ah,as,al]=rgb2hsl(...avg);
+  return{acc:hsl2rgb(hue,sat,.76),dark:dn?dk.map(v=>v/dn*.6+18):[30,31,33],
+    bg:hsl2rgb(ah,Math.min(as,.16),.15),bg2:hsl2rgb(ah,Math.min(as,.14),.29),glow:hsl2rgb(hue,.22,.62)};
+}
+function avgColor(img){const d=sample(img,12);if(!d)return null;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}return[r/n,g/n,b/n]}
+const imgCache=new Map();
+function loadImg(src){if(!src)return Promise.resolve(null);if(imgCache.has(src))return imgCache.get(src);
+  const p=new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});imgCache.set(src,p);return p}
+
+/* ---------- 唱片紋理 ---------- */
+const texCache=new Map();
+function discTex(style,p,id,S=1024){
+  const key=style+id+S;if(texCache.has(key))return texCache.get(key);
+  const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),h=S/2,rand=rng(seedOf(id)|1);
+  const [ar,ag,ab]=p.acc,[dr,dg,db]=p.dark;
+  g.save();g.beginPath();g.arc(h,h,h-1,0,7);g.clip();
+  if(style==='classic'){const gr=g.createRadialGradient(h,h,0,h,h,h);gr.addColorStop(0,'#141415');gr.addColorStop(1,'#0a0a0b');g.fillStyle=gr;g.fillRect(0,0,S,S)}
+  else if(style==='clear'){const gr=g.createRadialGradient(h,h,h*.4,h,h,h);gr.addColorStop(0,`rgba(${ar},${ag},${ab},.5)`);gr.addColorStop(.9,`rgba(${ar},${ag},${ab},.62)`);gr.addColorStop(1,`rgba(${ar*.7},${ag*.7},${ab*.7},.85)`);g.fillStyle=gr;g.fillRect(0,0,S,S)}
+  else{
+    const N=Math.min(560,S*.55|0),m=document.createElement('canvas');m.width=m.height=N;const mx=m.getContext('2d'),im=mx.createImageData(N,N),sd=seedOf(id)&0xffff,f=5.4/N;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const sx=x*f,sy=y*f,wx=vn(sx*.7,sy*.7,sd+7)*2.2,wy=vn(sx*.7+9,sy*.7,sd+11)*2.2,
+      n=vn(sx+wx,sy+wy,sd)*.75+vn(sx*2.3,sy*2.3,sd+3)*.25,t=Math.min(1,Math.max(0,(n-.475)/.018)),i=(y*N+x)*4;
+      im.data[i]=dr+(ar-dr)*t;im.data[i+1]=dg+(ag-dg)*t;im.data[i+2]=db+(ab-db)*t;im.data[i+3]=225+30*t}
+    mx.putImageData(im,0,0);g.imageSmoothingQuality='high';g.drawImage(m,0,0,S,S);
+    for(let k=0;k<14;k++){const a=rand()*7,r=(.5+rand()*.44)*h,rr=(k<4?10+rand()*22:4+rand()*7)*S/1024;g.fillStyle=rand()<.5?css(p.acc):css(p.dark);g.beginPath();g.arc(h+Math.cos(a)*r,h+Math.sin(a)*r,rr,0,7);g.fill()}
+  }
+  const lw=S/1024,gaps=[.56,.66,.76,.86].map(v=>v+(rand()-.5)*.035),light=style==='classic';
+  for(let r=.47*h;r<.972*h;r+=1.55*lw){const f=r/h;if(gaps.some(q=>Math.abs(f-q)<.007))continue;
+    g.strokeStyle=light?`rgba(255,255,255,${(r|0)%3?.022:.045})`:`rgba(0,0,0,${(r|0)%3?.06:.11})`;g.lineWidth=.8*lw;g.beginPath();g.arc(h,h,r,0,7);g.stroke()}
+  g.fillStyle=light?'rgba(255,255,255,.015)':'rgba(0,0,0,.06)';g.beginPath();g.arc(h,h,.47*h,0,7);g.fill();
+  g.restore();
+  g.lineWidth=9*lw;g.strokeStyle=light?'rgba(0,0,0,.6)':'rgba(0,0,0,.28)';g.beginPath();g.arc(h,h,h-6*lw,0,7);g.stroke();
+  g.lineWidth=1.6*lw;g.strokeStyle='rgba(255,255,255,.16)';g.beginPath();g.arc(h,h,h-2*lw,0,7);g.stroke();
+  const url=c.toDataURL('image/png');texCache.set(key,url);if(texCache.size>40)texCache.delete(texCache.keys().next().value);return url;
+}
+function sheenTex(){
+  const S=1024,h=S/2,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+  if(!g.createConicGradient)return'';
+  const cg=g.createConicGradient(-.95,h,h);
+  [[0,0],[.05,.42],[.1,.08],[.16,0],[.48,0],[.53,.34],[.58,.06],[.64,0],[1,0]].forEach(([o,a])=>cg.addColorStop(o,`rgba(255,255,255,${a})`));
+  g.fillStyle=cg;g.beginPath();g.arc(h,h,h-3,0,7);g.arc(h,h,h*.46,0,7,true);g.fill('evenodd');
+  const rg=g.createRadialGradient(h*.7,h*.6,0,h,h,h);rg.addColorStop(0,'rgba(255,255,255,.05)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.beginPath();g.arc(h,h,h-3,0,7);g.fill();
+  return c.toDataURL('image/png');
+}
+const SHEEN=sheenTex();
+
+/* ---------- 版面 ---------- */
+const LAY={
+  land:{vb:[0,0,1600,1000],sl:{x:-44,y:66,s:880,r:-2.5},rc:{x:1080,y:500,R:422},arm:{x:1494,y:208,L:592},slide:[-420,0]},
+  port:{vb:[0,0,1000,1640],sl:{x:70,y:70,s:690,r:-2},rc:{x:500,y:1060,R:430},arm:{x:902,y:700,L:700},slide:[0,-440]}
+};
+let LY,A0=14,A1=32;
+const isPort=()=>innerHeight>innerWidth*1.15;
+function solve(L,f){const{x,y,L:len}=L.arm,{x:cx,y:cy,R}=L.rc;for(let a=0;a<85;a+=.1){const r=a*Math.PI/180;if(Math.hypot(x-len*Math.sin(r)-cx,y+len*Math.cos(r)-cy)<=f*R)return a}return 30}
+function buildStage(){
+  LY=isPort()?LAY.port:LAY.land;A0=solve(LY,.94);A1=solve(LY,.53);
+  const{x:cx,y:cy,R}=LY.rc,lr=R*.45,k=R/422,sl=LY.sl,a=LY.arm,cr=lr*.83;
+  const fs=(R*.026).toFixed(1),offs=[50,30,70,12,88];
+  const bars=Array.from({length:22},(_,i)=>{const w=(i*7%3+1)*1.3*k;return`<rect x="${(cx-lr*.15+i*lr*.3/22).toFixed(1)}" y="${(cy+lr*.74).toFixed(1)}" width="${w.toFixed(1)}" height="${(lr*.07).toFixed(1)}" fill="#cfcac2"/>`}).join('');
+  const s=$('stage');s.setAttribute('viewBox',LY.vb.join(' '));s.setAttribute('preserveAspectRatio','xMidYMid meet');
+  s.innerHTML=`<defs>
+    <filter id="fs" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="${22*k}" stdDeviation="${26*k}" flood-color="#000" flood-opacity=".5"/></filter>
+    <filter id="fa" x="-60%" y="-20%" width="220%" height="140%"><feDropShadow dx="${10*k}" dy="${14*k}" stdDeviation="${9*k}" flood-color="#000" flood-opacity=".5"/></filter>
+    <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#5a5a5c"/><stop offset=".35" stop-color="#e9e9ea"/><stop offset=".55" stop-color="#ffffff"/><stop offset=".7" stop-color="#a9a9ab"/><stop offset="1" stop-color="#4a4a4c"/></linearGradient>
+    <linearGradient id="blk" x1="0" x2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset=".5" stop-color="#18181a"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>
+    <radialGradient id="pin"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#bdbdbd"/><stop offset="1" stop-color="#3c3c3c"/></radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+    <clipPath id="sclip"><rect x="${sl.x}" y="${sl.y}" width="${sl.s}" height="${sl.s}" rx="${8*k}"/></clipPath>
+    <path id="cp" d="M ${cx} ${cy+cr} A ${cr} ${cr} 0 1 1 ${cx} ${cy-cr} A ${cr} ${cr} 0 1 1 ${cx} ${cy+cr}"/>
+  </defs>
+  <g opacity=".95"><rect x="${a.x-100*k}" y="${a.y-150*k}" width="${200*k}" height="${330*k}" rx="${48*k}" fill="url(#plate)" stroke="rgba(255,255,255,.09)"/>
+    <circle cx="${a.x}" cy="${a.y}" r="${82*k}" fill="rgba(0,0,0,.18)" stroke="rgba(255,255,255,.06)"/></g>
+  <circle cx="${cx}" cy="${cy+10*k}" r="${R-4}" fill="#000" opacity=".55" filter="url(#fs)"/>
+  <g id="slide">
+    <g id="spin">
+      <image id="disc" x="${cx-R}" y="${cy-R}" width="${2*R}" height="${2*R}"/>
+      <circle cx="${cx}" cy="${cy}" r="${lr}" fill="#0a0a0a"/>
+      <circle cx="${cx}" cy="${cy}" r="${lr*.93}" fill="none" stroke="var(--acc)" stroke-width="${3.2*k}" style="transition:stroke .8s"/>
+      <g id="credits" font-family="Jost,-apple-system,sans-serif" font-size="${fs}" fill="#e9e6df" letter-spacing="${.6*k}">
+        ${offs.map((o,i)=>`<text><textPath href="#cp" startOffset="${o}%" text-anchor="middle" id="c${i}"></textPath></text>`).join('')}
+      </g>
+      <text id="lTitle" x="${cx}" y="${cy-lr*.36}" text-anchor="middle" font-family="'Noto Sans TC','PingFang TC',sans-serif" font-weight="900" fill="var(--acc)" style="transition:fill .8s"></text>
+      <circle cx="${cx}" cy="${cy}" r="${lr*.2}" fill="#060606" stroke="#202022" stroke-width="${1.5*k}"/>
+      <circle cx="${cx}" cy="${cy}" r="${8.5*k}" fill="url(#pin)"/>
+      <text id="lArtist" x="${cx}" y="${cy+lr*.46}" text-anchor="middle" font-family="'Noto Sans TC','PingFang TC',sans-serif" font-weight="500" font-size="${(R*.058).toFixed(1)}" fill="#ece9e2"></text>
+      <text x="${cx}" y="${cy+lr*.66}" text-anchor="middle" font-family="Jost,sans-serif" font-size="${(R*.02).toFixed(1)}" letter-spacing="${1.6*k}" fill="#a9a59d">✦  SIDE A · 33⅓  ✦</text>
+      <g opacity=".9">${bars}</g>
+    </g>
+    <image id="sheen" href="${SHEEN}" x="${cx-R}" y="${cy-R}" width="${2*R}" height="${2*R}"/>
+  </g>
+  <g id="sleeve" transform="rotate(${sl.r} ${sl.x+sl.s/2} ${sl.y+sl.s/2})" style="transition:opacity .5s">
+    <rect x="${sl.x+10*k}" y="${sl.y+4*k}" width="${sl.s}" height="${sl.s}" rx="${10*k}" fill="#0d0d0e" filter="url(#fs)"/>
+    <rect x="${sl.x}" y="${sl.y}" width="${sl.s}" height="${sl.s}" rx="${8*k}" fill="#1b1b1c"/>
+    <image id="cover" x="${sl.x}" y="${sl.y}" width="${sl.s}" height="${sl.s}" preserveAspectRatio="xMidYMid slice" clip-path="url(#sclip)"/>
+    <rect x="${sl.x}" y="${sl.y}" width="${sl.s}" height="${sl.s}" rx="${8*k}" fill="url(#gloss)"/>
+    <rect x="${sl.x+.5}" y="${sl.y+.5}" width="${sl.s-1}" height="${sl.s-1}" rx="${8*k}" fill="none" stroke="rgba(255,255,255,.1)"/>
+  </g>
+  <g id="armG" filter="url(#fa)" style="transform:translate(${a.x}px,${a.y}px) rotate(0deg)">
+    <rect x="${-44*k}" y="${-128*k}" width="${88*k}" height="${84*k}" rx="${12*k}" fill="url(#blk)" stroke="#38383b"/>
+    <rect x="${-50*k}" y="${-118*k}" width="${100*k}" height="${16*k}" rx="${4*k}" fill="#0b0b0c"/>
+    <rect x="${-28*k}" y="${-48*k}" width="${56*k}" height="${66*k}" rx="${10*k}" fill="#1c1c1e" stroke="#3a3a3d"/>
+    <rect x="${-9*k}" y="${-10*k}" width="${18*k}" height="${a.L-80*k}" rx="${9*k}" fill="url(#metal)"/>
+    <rect x="${-13*k}" y="${a.L-120*k}" width="${26*k}" height="${44*k}" rx="${6*k}" fill="#151517" stroke="#333"/>
+    <g transform="translate(0 ${a.L-84*k}) rotate(15)">
+      <rect x="${-30*k}" y="0" width="${60*k}" height="${116*k}" rx="${11*k}" fill="url(#blk)" stroke="#3b3b3e"/>
+      <path d="M ${24*k} ${20*k} l ${26*k} ${-14*k}" stroke="#555" stroke-width="${5*k}" stroke-linecap="round"/>
+      <rect x="${-11*k}" y="${100*k}" width="${22*k}" height="${26*k}" rx="${3*k}" fill="#8c8c8e"/>
+    </g>
+  </g>`;
+  applyVisual();
+}
+
+/* ---------- 狀態 ---------- */
+const S={mode:'demo',track:null,pal:null,playing:false,pos:0,at:performance.now(),dur:1,liked:false,view:'player'};
+let curId=null,chain=Promise.resolve();
+
+function credits(t){
+  const tr=t.no?`Track ${t.no}${t.total?' of '+t.total:''}`:'Single';
+  return[`℗ ${t.year||''} ${t.album||''}`.trim(),`Performed by ${t.artist||''}`,tr,cfg.sign||'Pressed for your turntable',`${fmt(t.dur)} · Stereo`].map(x=>x.length>34?x.slice(0,33)+'…':x);
+}
+function applyVisual(){
+  const t=S.track,p=S.pal;if(!t||!p||!LY)return;
+  const R=LY.rc.R,lr=R*.45;
+  $('disc').setAttribute('href',discTex(cfg.style,p,t.id));
+  $('sheen').setAttribute('opacity',cfg.style==='classic'?.32:.5);
+  $('cover').setAttribute('href',t.cover||'');
+  $('sleeve').style.opacity=cfg.sleeve?1:0;
+  const title=t.title||'',w=[...title].reduce((a,ch)=>a+(/[\u0000-ɏ]/.test(ch)?.58:1),0);
+  const el=$('lTitle');el.textContent=title.length>22?title.slice(0,21)+'…':title;el.setAttribute('font-size',Math.min(R*.105,lr*1.35/Math.max(1,Math.min(w,13))).toFixed(1));
+  const ar=t.artist||'';$('lArtist').textContent=ar.length>18?ar.slice(0,17)+'…':ar;
+  const cr=credits(t);for(let i=0;i<5;i++)$('c'+i).textContent=cfg.credits?cr[i]:'';
+  drawStyleBtn();
+}
+function setPal(p){
+  S.pal=p;const r=document.documentElement.style;r.setProperty('--acc',css(p.acc));
+  if(cfg.tint){r.setProperty('--bg',css(p.bg));r.setProperty('--bg2',css(p.bg2));r.setProperty('--glow',`rgba(${p.glow.join(',')},.42)`)}
+  else['--bg','--bg2','--glow'].forEach(v=>r.removeProperty(v));
+}
+function showTrack(t){
+  chain=chain.then(async()=>{
+    const sl=$('slide');
+    if(curId!==null&&curId!==t.id){sl.style.transform=`translate(${LY.slide[0]}px,${LY.slide[1]}px)`;sl.style.opacity=isPort()?.25:1;await sleep(650)}
+    curId=t.id;S.track=t;
+    const im=await loadImg(t.cover);setPal(palette(im,t.id));applyVisual();
+    $('pTitle').textContent=t.title;$('pArtist').textContent=t.artist;
+    $('miniImg').src=t.thumb||t.cover||'';
+    $('mArtistName').textContent=t.artist||'—';
+    $('mArtist').href=t.artistUrl||'https://open.spotify.com';$('mOpen').href=t.url||'https://open.spotify.com';
+    document.title=`${t.title} · 黑膠唱盤`;
+    sl.style.transform='';sl.style.opacity=1;
+    refreshLike();
+    if(S.view==='queue')loadQueue();
+  });
+}
+
+/* ---------- 動畫迴圈 ---------- */
+let ang=0,spd=0,arm=0,last=performance.now(),dragArm=false;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  spd+=((S.playing?200:0)-spd)*Math.min(1,dt*(S.playing?2.4:1.1));
+  if(!reduce)ang=(ang+spd*dt)%360;
+  const sp=$('spin');
+  if(sp&&LY){sp.setAttribute('transform',`rotate(${ang.toFixed(2)} ${LY.rc.x} ${LY.rc.y})`);
+    const pos=S.playing?S.pos+(now-S.at):S.pos,f=Math.min(1,pos/S.dur);
+    if(!dragArm){const tg=S.track&&(S.playing||S.pos>0)?A0+(A1-A0)*f:0;arm+=(tg-arm)*Math.min(1,dt*2.2)}
+    $('armG').style.transform=`translate(${LY.arm.x}px,${LY.arm.y}px) rotate(${arm.toFixed(2)}deg)`;
+    if(S.mode==='demo'&&S.playing&&pos>=S.dur)demoStep(1);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 示範資料 ---------- */
+function demoCover(k){
+  const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d'),r=rng(k*977+13);
+  const circ=(x,y,rr)=>{g.beginPath();g.arc(x,y,rr,0,7);g.fill()};
+  [
+    ()=>{g.fillStyle='#121212';g.fillRect(0,0,600,600);g.save();g.translate(300,300);g.rotate(-.35);g.fillStyle='#d9d5cc';for(let i=-14;i<14;i++)g.fillRect(-800,i*44,1600,20);g.restore();g.fillStyle='#ef8a3c';circ(430,210,105);g.fillStyle='#121212';g.fillRect(40,470,380,70);g.fillStyle='#e8e4dc';g.font='300 40px Jost,sans-serif';g.fillText('AFTER MIDNIGHT',58,520)},
+    ()=>{const gr=g.createLinearGradient(0,0,0,600);gr.addColorStop(0,'#e3e8ec');gr.addColorStop(.42,'#b7c4cf');gr.addColorStop(.44,'#3d5f8e');gr.addColorStop(1,'#122c66');g.fillStyle=gr;g.fillRect(0,0,600,600);g.fillStyle='#283444';g.fillRect(0,252,600,8);for(let i=0;i<160;i++){g.fillStyle=`rgba(255,255,255,${.2+r()*.4})`;g.fillRect(r()*600,262+r()*338,20+r()*70,2)}},
+    ()=>{g.fillStyle='#c4241c';g.fillRect(0,0,600,600);g.fillStyle='#8e130f';circ(300,330,240);g.fillStyle='#1a0d0b';circ(300,360,170);g.fillStyle='#f0e6d8';g.font='700 46px "Noto Sans TC",sans-serif';g.fillText('紅',40,560)},
+    ()=>{g.fillStyle='#f4f2ef';g.fillRect(0,0,600,600);for(let i=0;i<420;i++){g.fillStyle=`hsla(${330+r()*30},80%,${45+r()*20}%,${.5+r()*.5})`;circ(330+Math.pow(r(),1.5)*270*(r()<.5?-1:1)*.5+120,r()*600,1+r()*7)}g.fillStyle='#111';g.font='italic 700 70px Jost,sans-serif';g.fillText('PRISM',60,320)},
+    ()=>{g.fillStyle='#f2d33b';g.fillRect(0,0,600,600);g.fillStyle='#1c1a16';for(let y=0;y<600;y+=16)for(let x=0;x<600;x+=16){const d=Math.hypot(x-420,y-360)/420;circ(x+(y/16%2)*8,y,Math.max(0,6.5*(1-d)))}},
+    ()=>{g.fillStyle='#202124';g.fillRect(0,0,600,600);for(let i=0;i<3;i++)for(let j=0;j<4;j++){const gr=g.createLinearGradient(0,0,0,600);gr.addColorStop(0,'#5d6168');gr.addColorStop(1,'#25272b');g.fillStyle=gr;g.fillRect(40+i*180,60+j*130,150,110)}g.fillStyle='#d23a3a';g.fillRect(40,560,520,8)},
+    ()=>{g.fillStyle='#9fd640';g.fillRect(0,0,600,600);g.fillStyle='#f5ef55';circ(360,240,190);g.strokeStyle='#1d6b36';g.lineWidth=14;for(let i=0;i<8;i++){g.beginPath();g.arc(360,240,40+i*20,0,7);g.stroke()}g.fillStyle='#ff5aa0';g.fillRect(0,470,600,130)},
+    ()=>{g.fillStyle='#f7f7fa';g.fillRect(0,0,600,600);g.fillStyle='#2547b8';for(let y=0;y<600;y+=12)for(let x=0;x<600;x+=12){const v=Math.sin(x/70+Math.cos(y/90)*2)*.5+.5;if(v>.45)circ(x,y,v*4.2)}},
+    ()=>{g.fillStyle='#2e6d67';g.fillRect(0,0,600,600);g.strokeStyle='#f08a3a';g.lineWidth=70;g.beginPath();g.arc(300,640,330,Math.PI*1.1,Math.PI*1.9);g.stroke();g.fillStyle='#f3efe6';circ(300,250,26)},
+    ()=>{const gr=g.createRadialGradient(300,300,20,300,300,420);gr.addColorStop(0,'#c9b8ff');gr.addColorStop(.5,'#5a3ed6');gr.addColorStop(1,'#120c33');g.fillStyle=gr;g.fillRect(0,0,600,600);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;for(let i=1;i<12;i++){g.beginPath();g.ellipse(300,300,i*28,i*14,-.4,0,7);g.stroke()}}
+  ][k%10]();
+  return c.toDataURL('image/jpeg',.9);
+}
+const DEMO=[['午夜之後','愛的練習','灰階樂團','2009'],['海平面','潮汐','林小舟','2002'],['紅色連帽','不要說','阿哲','2003'],['Prism','Glass Heart','Nova Lane','2025'],['普通日子','平凡','黃燈','2005'],['週末電台','深夜點播','夜貓合唱團','2024'],['Lemon Drop','Sour','Citrus Club','2026'],['Static','Noise Floor','The Grids','2023'],['藍色呼吸','換氣','白鯨','2019'],['Orbit','Gravity','Kaito Sun','2021']]
+  .map(([album,title,artist,year],i)=>{const cover=demoCover(i);return{id:'demo'+i,uri:'demo:'+i,title,artist,album,year,no:1+i%7,total:10,dur:(170+(i*37)%90)*1000,cover,thumb:cover}});
+let dIdx=0;
+function demoSet(i,play){dIdx=(i+DEMO.length)%DEMO.length;const t=DEMO[dIdx];S.dur=t.dur;S.pos=0;S.at=performance.now();if(play!==undefined)S.playing=play;showTrack(t);updPlay()}
+function demoStep(n){demoSet(dIdx+n,S.playing)}
+
+/* ---------- Spotify 授權 ---------- */
+const REDIRECT=location.origin+location.pathname;
+const SCOPES='user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function randStr(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[x%62]).join('')}
+async function login(cid){
+  if(!window.isSecureContext||!crypto.subtle){toast('請用 HTTPS 或 http://127.0.0.1 開啟這個頁面');openSheet('service');return}
+  const ver=randStr(64),chal=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  store.set('sp_ver',ver);store.set('sp_cid',cid);
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIRECT,scope:SCOPES,code_challenge_method:'S256',code_challenge:chal});
+}
+async function tokenReq(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
+  if(!r.ok)throw new Error('token '+r.status);const j=await r.json(),old=store.get('sp_tok')||{};
+  const tok={access:j.access_token,refresh:j.refresh_token||old.refresh,exp:Date.now()+(j.expires_in-60)*1000};store.set('sp_tok',tok);return tok;
+}
+let refreshing=null;
+async function getTok(){let t=store.get('sp_tok');if(!t)return null;
+  if(Date.now()>t.exp){refreshing=refreshing||tokenReq({grant_type:'refresh_token',refresh_token:t.refresh,client_id:store.get('sp_cid')}).finally(()=>refreshing=null);
+    try{t=await refreshing}catch(e){store.del('sp_tok');return null}}return t}
+async function api(path,opt={}){const t=await getTok();if(!t)throw new Error('noauth');
+  const h={Authorization:'Bearer '+t.access};if(opt.body)h['Content-Type']='application/json';
+  return fetch('https://api.spotify.com/v1'+path,{...opt,headers:h})}
+
+const norm=it=>{if(!it)return null;const ep=it.type==='episode',imgs=ep?(it.images?.length?it.images:it.show?.images||[]):(it.album?.images||[]);
+  return{id:it.id||it.uri,uri:it.uri,title:it.name,artist:ep?it.show?.name:(it.artists||[]).map(a=>a.name).join(', '),
+    artistUrl:ep?it.show?.external_urls?.spotify:it.artists?.[0]?.external_urls?.spotify,album:ep?'Podcast':it.album?.name,
+    year:((ep?it.release_date:it.album?.release_date)||'').slice(0,4),no:it.track_number,total:it.album?.total_tracks,dur:it.duration_ms||1,
+    cover:imgs[0]?.url||'',thumb:imgs[imgs.length-1]?.url||imgs[0]?.url||'',url:it.external_urls?.spotify}};
+
+/* ---------- 讀取播放狀態 ---------- */
+let pollT=null;
+async function poll(){
+  clearTimeout(pollT);if(S.mode!=='live')return;
+  try{const r=await api('/me/player?additional_types=episode');
+    if(r.status===204){if(S.playing){S.playing=false;updPlay()}idleMsg(true)}
+    else if(r.status===401){logout('授權已失效，請重新連接');return}
+    else if(r.ok){const j=await r.json(),t=norm(j.item);idleMsg(false);
+      if(t){S.pos=j.progress_ms||0;S.at=performance.now();S.dur=t.dur;S.playing=!!j.is_playing;if(t.id!==curId)showTrack(t);updPlay()}}
+  }catch(e){if(e.message==='noauth'){logout();return}}
+  pollT=setTimeout(poll,document.hidden?15000:2500);
+}
+let idleShown=false;function idleMsg(on){if(on&&!idleShown)toast('在任一裝置的 Spotify 開始播放，這裡就會同步');idleShown=on}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();wake()}});
+
+async function ctl(method,path,body){
+  try{const r=await api(path,{method,body:body?JSON.stringify(body):undefined});
+    if(r.status===404){const d=await (await api('/me/player/devices')).json().catch(()=>({}));const dev=d.devices?.[0];
+      if(dev){await api(path+(path.includes('?')?'&':'?')+'device_id='+dev.id,{method,body:body?JSON.stringify(body):undefined});toast('在「'+dev.name+'」上播放')}
+      else toast('找不到可用的裝置，先打開手機或電腦上的 Spotify')}
+    else if(r.status===403)toast('Spotify 拒絕了這個操作（需要 Premium）');
+    setTimeout(poll,500);return r.ok;
+  }catch(e){toast('操作失敗');return false}
+}
+
+/* ---------- 播放控制 ---------- */
+function updPlay(){$('pPlay').innerHTML=S.playing?I.pause:I.play;$('pPlay').setAttribute('aria-label',S.playing?'暫停':'播放');document.body.classList.toggle('playing',S.playing)}
+function togglePlay(){
+  const now=performance.now();
+  if(S.mode==='demo'){if(S.playing)S.pos+=now-S.at;S.at=now;S.playing=!S.playing;updPlay();return}
+  if(S.playing)S.pos+=now-S.at;S.at=now;S.playing=!S.playing;updPlay();ctl('PUT',S.playing?'/me/player/play':'/me/player/pause');
+}
+const next=()=>S.mode==='demo'?demoStep(1):ctl('POST','/me/player/next');
+const prev=()=>S.mode==='demo'?(S.pos+(performance.now()-S.at)>3000?(S.pos=0,S.at=performance.now()):demoStep(-1)):ctl('POST','/me/player/previous');
+$('pPlay').onclick=e=>{e.stopPropagation();togglePlay()};
+$('pill').onclick=()=>setView('player');
+
+/* 拖動唱臂 */
+{let sx=0,sa=0,moved=false;
+ $('stage').addEventListener('pointerdown',e=>{const g=e.target.closest('#armG');if(!g)return;dragArm=true;moved=false;sx=e.clientX;sa=arm;$('stage').setPointerCapture(e.pointerId)});
+ $('stage').addEventListener('pointermove',e=>{if(!dragArm)return;const sc=LY.vb[2]/$('stage').getBoundingClientRect().width;arm=Math.max(0,Math.min(A1+2,sa-(e.clientX-sx)*sc*.09));if(Math.abs(e.clientX-sx)>4)moved=true});
+ $('stage').addEventListener('pointerup',()=>{if(!dragArm)return;dragArm=false;const on=arm>A0*.6;if(!moved){togglePlay();return}if(on!==S.playing)togglePlay()});
+}
+
+/* ---------- 喜愛 / 分享 ---------- */
+async function refreshLike(){
+  S.liked=false;
+  if(S.mode==='live'&&S.track?.uri?.startsWith('spotify:track')){
+    try{let r=await api('/me/library/contains?uris='+encodeURIComponent(S.track.uri));
+      if(!r.ok)r=await api('/me/tracks/contains?ids='+S.track.id);
+      if(r.ok){const j=await r.json();S.liked=!!j[0]}}catch(e){}
+  }else S.liked=!!store.get('demo_like_'+S.track?.id);
+  $('mLike').classList.toggle('on',S.liked);
+}
+$('mLike').onclick=async()=>{
+  const t=S.track;if(!t)return;S.liked=!S.liked;$('mLike').classList.toggle('on',S.liked);
+  if(S.mode==='live'){const m=S.liked?'PUT':'DELETE';let r=await api('/me/library?uris='+encodeURIComponent(t.uri),{method:m}).catch(()=>null);
+    if(!r||!r.ok)r=await api('/me/tracks?ids='+t.id,{method:m}).catch(()=>null);
+    if(!r||!r.ok){S.liked=!S.liked;$('mLike').classList.toggle('on',S.liked);toast('無法更新喜愛的歌曲');return}}
+  else store.set('demo_like_'+t.id,S.liked);
+  toast(S.liked?'已加入喜愛的歌曲':'已從喜愛中移除');
+};
+$('mShare').onclick=async()=>{const t=S.track;if(!t)return;const url=t.url||location.href,txt=`${t.title} — ${t.artist}`;
+  try{if(navigator.share){await navigator.share({title:txt,text:txt,url});return}await navigator.clipboard.writeText(txt+' '+url);toast('已複製連結')}catch(e){}};
+
+/* ---------- 選單 ---------- */
+const menu=$('menu');
+$('more').onclick=e=>{e.stopPropagation();menu.classList.toggle('on')};
+document.addEventListener('pointerdown',e=>{if(menu.classList.contains('on')&&!menu.contains(e.target)&&!e.target.closest('#more'))menu.classList.remove('on')});
+menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.classList.remove('on')));
+
+/* ---------- 視圖切換 ---------- */
+function setView(v){
+  if(S.view===v)v='player';S.view=v;document.body.dataset.view=v;
+  $('vPlayer').classList.toggle('on',v==='player');$('vLib').classList.toggle('on',v==='lib');$('vQueue').classList.toggle('on',v==='queue');
+  $('dLib').classList.toggle('on',v==='lib');$('dQueue').classList.toggle('on',v==='queue');menu.classList.remove('on');
+  if(v==='lib')loadLib(tab);if(v==='queue')loadQueue();
+}
+$('dLib').onclick=()=>setView('lib');$('dQueue').onclick=()=>setView('queue');$('libBack').onclick=()=>setView('player');
+
+/* ---------- 唱片架 ---------- */
+let tab='albums',libData={},shown=[];
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));$('sIn').value='';loadLib(tab)});
+async function loadLib(kind){
+  if(libData[kind]){renderShelf(libData[kind]);return}
+  if(S.mode==='demo'){libData[kind]=kind==='albums'?DEMO.map(d=>({id:d.id,title:d.album,artist:d.artist,cover:d.cover,thumb:d.cover,uri:d.uri})):
+    [3,6,1,8].map((i,n)=>({id:'pl'+n,title:['夜晚的歌','通勤','雨天','週末早晨'][n],artist:'你的歌單',cover:DEMO[i].cover,thumb:DEMO[i].cover,uri:DEMO[i].uri}));renderShelf(libData[kind]);return}
+  $('shelf').innerHTML='';$('shelfMsg').textContent='讀取中…';
+  try{const out=[];let url=kind==='albums'?'/me/albums?limit=50':'/me/playlists?limit=50';
+    for(let p=0;p<4&&url;p++){const r=await api(url);if(!r.ok)throw new Error(r.status);const j=await r.json();
+      for(const it of j.items||[]){if(kind==='albums'){const a=it.album;if(a)out.push({id:a.id,title:a.name,artist:(a.artists||[]).map(x=>x.name).join(', '),cover:a.images?.[0]?.url||'',thumb:a.images?.[a.images.length-1]?.url||'',uri:a.uri})}
+        else if(it)out.push({id:it.id,title:it.name,artist:it.owner?.display_name||'',cover:it.images?.[0]?.url||'',thumb:it.images?.[it.images.length-1]?.url||it.images?.[0]?.url||'',uri:it.uri})}
+      url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}
+    libData[kind]=out;renderShelf(out);
+  }catch(e){$('shelfMsg').textContent='讀取失敗，稍後再試'}
+}
+function renderShelf(list){
+  shown=list;$('shelfMsg').textContent=list.length?'':'這裡還沒有東西';
+  $('shelf').innerHTML=list.map((a,i)=>`<div class="alb" role="button" tabindex="0" data-i="${i}" aria-label="${esc(a.title)}，${esc(a.artist)}"><span class="spine"><b>${esc(a.title)}</b><i>${esc(a.artist)}</i></span><span class="face">${a.cover?`<img src="${esc(a.cover)}" crossorigin="anonymous" loading="lazy" alt="">`:''}</span></div>`).join('');
+  $('shelf').scrollLeft=0;
+  list.forEach(async(a,i)=>{const im=await loadImg(a.thumb||a.cover);const c=im&&avgColor(im);const el=$('shelf').children[i];if(!c||!el||shown!==list)return;
+    const dk=c.map(v=>v*.82);el.style.setProperty('--sc',css(dk));const[, ,l]=rgb2hsl(...dk);el.style.setProperty('--sx',l>.6?'#111':'#fff')});
+  blurShelf();
+}
+let bq=0;function blurShelf(){if(bq)return;bq=requestAnimationFrame(()=>{bq=0;const w=innerWidth;
+  for(const el of $('shelf').children){const r=el.getBoundingClientRect(),d=Math.abs(r.left+r.width-w*.5)/(w*.5),b=Math.max(0,d-.62)*16;const f=b>.3?`blur(${b.toFixed(1)}px)`:'';el.firstChild.style.filter=f;el.lastChild.style.filter=f}})}
+$('shelf').addEventListener('scroll',blurShelf,{passive:true});
+$('shelf').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('shelf').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+function pickAlbum(el){const a=shown[+el.dataset.i];if(!a)return;el.classList.add('pick');toast('正在播放《'+a.title+'》');
+  if(S.mode==='demo'){const i=DEMO.findIndex(d=>d.uri===a.uri);demoSet(i<0?0:i,true)}else ctl('PUT','/me/player/play',{context_uri:a.uri});
+  setTimeout(()=>{el.classList.remove('pick');setView('player')},750)}
+$('shelf').addEventListener('click',e=>{const el=e.target.closest('.alb');if(el)pickAlbum(el)});
+$('shelf').addEventListener('keydown',e=>{if(e.key==='Enter'){const el=e.target.closest('.alb');if(el)pickAlbum(el)}});
+$('libSearch').onclick=()=>{const on=$('sbox').classList.toggle('on');if(on)$('sIn').focus();else{$('sIn').value='';renderShelf(libData[tab]||[])}};
+$('sIn').addEventListener('input',()=>{const q=$('sIn').value.trim().toLowerCase(),all=libData[tab]||[];renderShelf(q?all.filter(a=>(a.title+' '+a.artist).toLowerCase().includes(q)):all)});
+async function remoteSearch(){const q=$('sIn').value.trim();if(!q)return;if(S.mode!=='live'){toast('連接 Spotify 後才能搜尋全部曲庫');return}
+  $('shelfMsg').textContent='搜尋中…';try{const r=await api('/search?type=album&limit=10&q='+encodeURIComponent(q)),j=await r.json();
+    renderShelf((j.albums?.items||[]).map(a=>({id:a.id,title:a.name,artist:(a.artists||[]).map(x=>x.name).join(', '),cover:a.images?.[0]?.url||'',thumb:a.images?.[a.images.length-1]?.url||'',uri:a.uri})))}catch(e){$('shelfMsg').textContent='搜尋失敗'}}
+$('sGo').onclick=remoteSearch;$('sIn').addEventListener('keydown',e=>{if(e.key==='Enter')remoteSearch()});
+
+/* ---------- 隊列 ---------- */
+let qList=[];
+async function loadQueue(){
+  if(S.mode==='demo'){qList=[DEMO[dIdx],...Array.from({length:8},(_,k)=>DEMO[(dIdx+k+1)%DEMO.length])];renderQueue();return}
+  try{const r=await api('/me/player/queue');if(!r.ok){$('qMsg').textContent='目前沒有隊列';return}const j=await r.json();
+    qList=[norm(j.currently_playing),...(j.queue||[]).slice(0,20).map(norm)].filter(Boolean);renderQueue()}catch(e){$('qMsg').textContent='讀取失敗'}
+}
+function renderQueue(){
+  $('qMsg').textContent=qList.length?'':'隊列是空的';
+  $('qRow').innerHTML=qList.map((t,i)=>`<div class="qi" role="button" tabindex="0" data-i="${i}" style="--r:${((seedOf(t.id+i)%70)/10-3.5).toFixed(1)}deg"><div class="art">${t.cover?`<img src="${esc(t.cover)}" crossorigin="anonymous" loading="lazy" alt="">`:''}</div><div class="qt">${i===0?'<span class="now"><span class="eq"><i></i><i></i><i></i></span>正在播放</span>':''}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></div>`).join('');
+}
+async function jumpQ(k){if(k<=0){setView('player');return}
+  if(S.mode==='demo'){demoSet(dIdx+k,true)}else{toast('跳到第 '+k+' 首…');for(let i=0;i<k;i++){await api('/me/player/next',{method:'POST'}).catch(()=>{});await sleep(250)}setTimeout(poll,500)}
+  setView('player')}
+$('qRow').addEventListener('click',e=>{const el=e.target.closest('.qi');if(el)jumpQ(+el.dataset.i)});
+$('qRow').addEventListener('keydown',e=>{const el=e.target.closest('.qi');if(el&&e.key==='Enter')jumpQ(+el.dataset.i)});
+$('qRow').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('qRow').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+
+/* ---------- 唱片樣式 ---------- */
+const styleKeys=Object.keys(STYLES);
+function drawStyleBtn(){const p=S.pal;if(!p||!S.track)return;const im=new Image();im.onload=()=>{const g=$('styleCv').getContext('2d');g.clearRect(0,0,88,88);g.drawImage(im,0,0,88,88);g.fillStyle='#0a0a0a';g.beginPath();g.arc(44,44,19,0,7);g.fill();g.strokeStyle=css(p.acc);g.lineWidth=1.5;g.beginPath();g.arc(44,44,17,0,7);g.stroke();g.fillStyle='#bbb';g.beginPath();g.arc(44,44,2.5,0,7);g.fill()};im.src=discTex(cfg.style,p,S.track.id+'s',176)}
+function setStyle(s){cfg.style=s;saveCfg();applyVisual();renderStyleOpts();toast('唱片樣式：'+STYLES[s][0])}
+$('styleBtn').onclick=()=>setStyle(styleKeys[(styleKeys.indexOf(cfg.style)+1)%styleKeys.length]);
+function renderStyleOpts(){
+  const p=S.pal,id=S.track?.id||'x';if(!p)return;
+  $('styleOpts').innerHTML=styleKeys.map(k=>`<button class="sopt${k===cfg.style?' on':''}" data-s="${k}"><img alt="" src="${discTex(k,p,id+'p',300)}">${STYLES[k][0]}<small>${STYLES[k][1]}</small></button>`).join('');
+  $('styleTh').src=discTex(cfg.style,p,id+'p',300);
+}
+$('styleOpts').addEventListener('click',e=>{const b=e.target.closest('.sopt');if(b)setStyle(b.dataset.s)});
+
+/* ---------- 設置面板 ---------- */
+const TITLES={main:'設置',style:'唱片樣式',service:'音樂服務',custom:'個性化',about:'關於'};
+let page='main';
+function go(p){page=p;document.querySelectorAll('.pg').forEach(el=>{const n=el.dataset.pg;el.classList.toggle('r',n!==p&&n!=='main');el.classList.toggle('l',n==='main'&&p!=='main')});
+  $('sTitle').textContent=TITLES[p];$('sClose').innerHTML=p==='main'?I.x:I.back;$('sClose').setAttribute('aria-label',p==='main'?'關閉':'返回');if(p==='style')renderStyleOpts()}
+function openSheet(p='main'){renderSettings();go(p);$('sheetWrap').classList.add('on');menu.classList.remove('on')}
+const closeSheet=()=>$('sheetWrap').classList.remove('on');
+$('gear').onclick=()=>openSheet();
+$('sClose').onclick=()=>page==='main'?closeSheet():go('main');
+$('sheetWrap').addEventListener('click',e=>{if(e.target.id==='sheetWrap')closeSheet()});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+let me=null;
+function renderSettings(){
+  const on=S.mode==='live';
+  $('accT').textContent=on?'已連接 Spotify':'連接 Spotify';
+  $('accS').textContent=on?((me?me+' · ':'')+'正在同步播放內容'):'同步正在播放的歌曲、唱片架與隊列';
+  $('accBtn').textContent=on?'管理':'立即開始';
+  $('svcStatus').classList.toggle('on',on);$('svcStatus').lastChild.textContent=on?'已連接'+(me?'：'+me:''):'尚未連接';
+  $('bLogout').hidden=!on;$('bLogin').textContent=on?'重新授權':'登入並授權';
+  $('swWake').checked=cfg.wake;$('swSleeve').checked=cfg.sleeve;$('swTint').checked=cfg.tint;$('swCredits').checked=cfg.credits;$('signIn').value=cfg.sign;
+  renderStyleOpts();
+}
+$('accBtn').onclick=()=>go('service');
+$('redir').textContent=REDIRECT;
+$('warn').textContent=location.protocol==='file:'?'目前是直接打開檔案，Spotify 無法導回。請用 http://127.0.0.1:埠號/ 或 HTTPS 網址打開。':location.hostname==='localhost'?'Spotify 不接受 localhost，請改用 http://127.0.0.1 打開。':(location.protocol!=='https:'&&location.hostname!=='127.0.0.1')?'Spotify 只接受 HTTPS 或 127.0.0.1 的導回網址。':'';
+$('cid').value=store.get('sp_cid')||'';
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(REDIRECT);$('bCopy').textContent='已複製'}catch(e){$('bCopy').textContent='請手動複製'}};
+$('bLogin').onclick=()=>{const v=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(v)){$('warn').textContent='Client ID 應為 32 碼英數字。';$('cid').focus();return}login(v)};
+$('bLogout').onclick=()=>{logout('已登出');closeSheet()};
+const bindSw=(id,key,fn)=>$(id).onchange=e=>{cfg[key]=e.target.checked;saveCfg();fn&&fn()};
+bindSw('swSleeve','sleeve',applyVisual);bindSw('swCredits','credits',applyVisual);bindSw('swTint','tint',()=>S.pal&&setPal(S.pal));bindSw('swWake','wake',wake);
+$('signIn').oninput=e=>{cfg.sign=e.target.value.trim();saveCfg();applyVisual()};
+
+/* 全螢幕＋常亮 */
+let wl=null;
+async function wake(){try{if(cfg.wake&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}else if(!cfg.wake&&wl){wl.release();wl=null}}catch(e){}}
+$('fsBtn').onclick=async()=>{closeSheet();cfg.wake=true;saveCfg();wake();const d=document.documentElement;
+  try{if(d.requestFullscreen)await d.requestFullscreen();else if(d.webkitRequestFullscreen)d.webkitRequestFullscreen();else toast('在 Safari 按「分享 → 加入主畫面」可全螢幕使用')}catch(e){toast('在 Safari 按「分享 → 加入主畫面」可全螢幕使用')}};
+
+/* ---------- 連接提示 ---------- */
+function showConnect(){$('connect').classList.toggle('off',S.mode==='live'||!!store.get('vx_demo_ok'))}
+$('cGo').onclick=()=>{const cid=store.get('sp_cid');if(cid&&location.protocol!=='file:')login(cid);else openSheet('service')};
+$('cDemo').onclick=()=>{store.set('vx_demo_ok',true);showConnect();if(!S.playing)togglePlay()};
+
+/* ---------- 其他 ---------- */
+let tT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
+function logout(m){store.del('sp_tok');clearTimeout(pollT);S.mode='demo';me=null;libData={};curId=curId;demoSet(0,false);showConnect();if(m)toast(m)}
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;
+  if(e.key==='Escape'){if($('sheetWrap').classList.contains('on'))closeSheet();else if(menu.classList.contains('on'))menu.classList.remove('on');else if(S.view!=='player')setView('player');return}
+  if($('sheetWrap').classList.contains('on'))return;
+  if(e.key===' '){e.preventDefault();togglePlay()}else if(e.key==='ArrowRight'&&S.view==='player')next();else if(e.key==='ArrowLeft'&&S.view==='player')prev()});
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const want=isPort()?LAY.port:LAY.land;if(want!==LY)buildStage();blurShelf()},150)});
+document.addEventListener('pointerdown',wake,{once:true});
+
+/* ---------- 啟動 ---------- */
+document.body.dataset.view='player';
+buildStage();requestAnimationFrame(frame);
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('error')){history.replaceState(null,'',REDIRECT);toast('Spotify 授權已取消')}
+  if(q.get('code')){history.replaceState(null,'',REDIRECT);
+    try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,client_id:store.get('sp_cid'),code_verifier:store.get('sp_ver')})}
+    catch(e){toast('授權失敗：確認 Redirect URI、Client ID，以及帳號已加入 User Management')}}
+  if(await getTok()){S.mode='live';showConnect();
+    try{const r=await api('/me');if(r.ok){const j=await r.json();me=j.display_name||j.id}}catch(e){}
+    poll()}
+  else{demoSet(0,false);showConnect()}
+})();
+}
+</script>
+</body>
+</html>
