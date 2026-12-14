@@ -161,6 +161,13 @@ body:not([data-view=player]) .pt{opacity:.45}
 .mtop button{display:grid;justify-items:center;gap:6px;padding:10px 0;border-radius:18px;font-size:16px;font-weight:500}
 .mtop button:hover,.mrow:hover{background:rgba(0,0,0,.05)}
 #mLike.on svg{fill:#ff375f;stroke:#ff375f}
+#menu{max-height:calc(100vh - 140px);overflow-y:auto}
+#mLive{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid rgba(0,0,0,.1)}
+.mlab{font-size:13px;color:#6b6b70;padding:4px 14px 2px}
+.mdv{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-radius:16px;font-size:17px;text-align:left;color:#111}
+.mdv:hover{background:rgba(0,0,0,.05)}.mdv svg{flex:none}.mdv small{color:#6b6b70;font-size:13px;display:block}
+.mdv.on{color:#12893f;font-weight:600}.mdv .ck{margin-left:auto}
+.mvol{display:flex;align-items:center;gap:12px;padding:8px 14px 10px}.mvol input{flex:1;accent-color:#111;height:28px}
 .mrow{display:flex;gap:16px;align-items:center;padding:12px 14px;border-radius:18px;color:#111;text-decoration:none;font-size:19px;font-weight:500}
 .mrow small{display:block;color:#6b6b70;font-size:16px;font-weight:400;margin-top:2px}
 .mrow .bx{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none}
@@ -170,6 +177,11 @@ body:not([data-view=player]) .pt{opacity:.45}
   <div class="mtop">
     <button id="mLike" role="menuitem"><span data-i="heart"></span>喜愛</button>
     <button id="mShare" role="menuitem"><span data-i="share"></span>分享</button>
+  </div>
+  <div id="mLive" hidden>
+    <div class="mlab">播放裝置</div>
+    <div id="mDev"></div>
+    <label class="mvol"><span data-i="vol"></span><input type="range" id="vol" min="0" max="100" aria-label="音量"></label>
   </div>
   <a class="mrow" id="mArtist" href="#" target="_blank" rel="noopener" role="menuitem"><span class="bx" data-i="mic"></span><span>前往藝人<small id="mArtistName">—</small></span></a>
   <a class="mrow" id="mOpen" href="#" target="_blank" rel="noopener" role="menuitem"><span class="bx w" data-i="note"></span><span>在 Spotify 中打開</span></a>
@@ -280,7 +292,7 @@ button.li:hover{background:#fafafa}
       <div class="status" id="svcStatus"><i></i><span>尚未連接</span></div>
       <div class="txt">
         <ol>
-          <li>到 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> 建立 App，勾選 Web API。</li>
+          <li>到 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> 建立 App，勾選 Web API 和 Web Playback SDK。</li>
           <li>在 Redirect URIs 加入：<br><code id="redir"></code><button class="small" id="bCopy">複製</button></li>
           <li>在 User Management 加入你的 Spotify 帳號 Email。</li>
           <li>把 Client ID 貼在下面，按「登入並授權」。</li>
@@ -300,6 +312,7 @@ button.li:hover{background:#fafafa}
         <label class="li">顯示唱片封套<input type="checkbox" class="sw" id="swSleeve"></label>
         <label class="li">背景跟隨封面顏色<input type="checkbox" class="sw" id="swTint"></label>
         <label class="li">唱片標籤環形文字<input type="checkbox" class="sw" id="swCredits"></label>
+        <label class="li">優先在這個瀏覽器播放<input type="checkbox" class="sw" id="swLocal"></label>
       </div>
       <div class="sec">自訂署名（印在唱片標籤上）</div>
       <input id="signIn" class="fld" maxlength="40" placeholder="Pressed for your turntable">
@@ -308,7 +321,7 @@ button.li:hover{background:#fafafa}
     <div class="pg r" data-pg="about">
       <div class="txt">
         <p><b>黑膠唱盤</b> 會讀取你在 Spotify 正在播放的內容，用封面顏色壓製一張專屬唱片。</p>
-        <p>聲音由你的 Spotify 裝置播放（手機、電腦或喇叭），這裡負責顯示與遙控：播放、暫停、切歌、從唱片架播放專輯或歌單、跳到隊列中的歌。</p>
+        <p>連接後，這個頁面本身就是一台 Spotify 播放裝置，聲音直接從這裡出來。也可以在「⋯」選單切換到手機、電腦或喇叭，這裡改當遙控器。</p>
         <p>拖動唱臂也能暫停或繼續播放。鍵盤：空白鍵播放／暫停，左右鍵切歌。</p>
         <p style="color:#8a8a8e">Spotify 開發模式需要 Premium，每個 App 最多 5 位授權使用者。</p>
       </div>
@@ -319,6 +332,9 @@ button.li:hover{background:#fafafa}
 <style>
 #toast{position:fixed;top:calc(26px + var(--st));left:50%;transform:translate(-50%,-16px);opacity:0;padding:12px 22px;border-radius:24px;font-size:15px;z-index:30;pointer-events:none;transition:opacity .3s,transform .3s;max-width:84vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#needAuth{position:fixed;top:calc(24px + var(--st));left:50%;transform:translateX(-50%);z-index:7;height:48px;padding:0 22px;border-radius:24px;font-size:15px;font-weight:600;color:#fff;white-space:nowrap}
+#needAuth[hidden]{display:none}
+body:not([data-view=player]) #needAuth{display:none}
 @media (max-width:760px){
   .ico{width:50px;height:50px}.ico svg.i{width:22px;height:22px}
   .seg button{height:44px;padding:0 20px;font-size:16px}
@@ -333,6 +349,7 @@ button.li:hover{background:#fafafa}
   .styles{gap:8px}
 }
 </style>
+<button id="needAuth" class="glass" hidden>重新授權，就能在這裡直接播放</button>
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
 
 <script>
@@ -362,6 +379,11 @@ const I={
   x:ic('<path d="M6 6l12 12M18 6 6 18"/>'),
   chev:ic('<path d="M9 5l7 7-7 7"/>','style="width:22px;height:22px;color:#3c3c43;stroke-width:2.4"'),
   back:ic('<path d="M15 5l-7 7 7 7"/>'),
+  vol:ic('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  dev:ic('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/>'),
+  phone:ic('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'),
+  spk:ic('<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/>'),
+  check:ic('<path d="M5 12.5l4.5 4.5L19 7"/>'),
   expand:ic('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')
 };
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=I[e.dataset.i]);
@@ -370,7 +392,7 @@ $('pPlay').innerHTML=I.play;
 $('pPlay').innerHTML=I.play;
 
 /* ---------- 設定 ---------- */
-const cfg=Object.assign({style:'classic',sleeve:true,credits:true,sign:'',tint:true,wake:false},store.get('vx_cfg')||{});
+const cfg=Object.assign({style:'classic',sleeve:true,credits:true,sign:'',tint:true,wake:false,local:true,vol:70},store.get('vx_cfg')||{});
 const saveCfg=()=>store.set('vx_cfg',cfg);
 const STYLES={classic:['經典黑膠','純黑壓製'],marble:['流體彩膠','封面色流紋'],clear:['半透明','封面色透光']};
 
@@ -511,6 +533,13 @@ function credits(t){
   const tr=t.no?`Track ${t.no}${t.total?' of '+t.total:''}`:'Single';
   return[`℗ ${t.year||''} ${t.album||''}`.trim(),`Performed by ${t.artist||''}`,tr,cfg.sign||'Pressed for your turntable',`${fmt(t.dur)} · Stereo`].map(x=>x.length>34?x.slice(0,33)+'…':x);
 }
+function fitTitle(el,title,R,lr){
+  const maxW=lr*1.2;let fs=R*.095,txt=title;el.textContent=txt;el.setAttribute('font-size',fs.toFixed(1));
+  let len=el.getComputedTextLength();if(!len)return;
+  for(let k=0;k<4&&len>maxW&&fs>R*.05;k++){fs=Math.max(R*.05,fs*maxW/len*.97);el.setAttribute('font-size',fs.toFixed(1));len=el.getComputedTextLength()}
+  while(len>maxW&&txt.length>2){txt=txt.slice(0,-1);el.textContent=txt.trimEnd()+'…';len=el.getComputedTextLength()}
+}
+document.fonts&&document.fonts.ready.then(()=>applyVisual());
 function applyVisual(){
   const t=S.track,p=S.pal;if(!t||!p||!LY)return;
   const R=LY.rc.R,lr=R*.45;
@@ -519,7 +548,7 @@ function applyVisual(){
   $('cover').setAttribute('href',t.cover||'');
   $('sleeve').style.opacity=cfg.sleeve?1:0;
   const title=t.title||'',w=[...title].reduce((a,ch)=>a+(/[\u0000-ɏ]/.test(ch)?.58:1),0);
-  const el=$('lTitle');el.textContent=title.length>22?title.slice(0,21)+'…':title;el.setAttribute('font-size',Math.min(R*.105,lr*1.35/Math.max(1,Math.min(w,13))).toFixed(1));
+  const el=$('lTitle');fitTitle(el,title,R,lr);
   const ar=t.artist||'';$('lArtist').textContent=ar.length>18?ar.slice(0,17)+'…':ar;
   const cr=credits(t);for(let i=0;i<5;i++)$('c'+i).textContent=cfg.credits?cr[i]:'';
   drawStyleBtn();
@@ -540,6 +569,7 @@ function showTrack(t){
     $('mArtistName').textContent=t.artist||'—';
     $('mArtist').href=t.artistUrl||'https://open.spotify.com';$('mOpen').href=t.url||'https://open.spotify.com';
     document.title=`${t.title} · 黑膠唱盤`;
+    try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album||'',artwork:t.cover?[{src:t.cover,sizes:'640x640'}]:[]})}}catch(e){}
     sl.style.transform='';sl.style.opacity=1;
     refreshLike();
     if(S.view==='queue')loadQueue();
@@ -587,8 +617,8 @@ function demoSet(i,play){dIdx=(i+DEMO.length)%DEMO.length;const t=DEMO[dIdx];S.d
 function demoStep(n){demoSet(dIdx+n,S.playing)}
 
 /* ---------- Spotify 授權 ---------- */
-const REDIRECT=location.origin+location.pathname;
-const SCOPES='user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
+const REDIRECT=location.origin+location.pathname.replace(/index\.html?$/i,'');
+const SCOPES='streaming user-read-email user-read-private user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function randStr(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[x%62]).join('')}
 async function login(cid){
@@ -600,7 +630,7 @@ async function login(cid){
 async function tokenReq(body){
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
   if(!r.ok)throw new Error('token '+r.status);const j=await r.json(),old=store.get('sp_tok')||{};
-  const tok={access:j.access_token,refresh:j.refresh_token||old.refresh,exp:Date.now()+(j.expires_in-60)*1000};store.set('sp_tok',tok);return tok;
+  const tok={access:j.access_token,refresh:j.refresh_token||old.refresh,scope:j.scope||old.scope||'',exp:Date.now()+(j.expires_in-60)*1000};store.set('sp_tok',tok);return tok;
 }
 let refreshing=null;
 async function getTok(){let t=store.get('sp_tok');if(!t)return null;
@@ -609,6 +639,38 @@ async function getTok(){let t=store.get('sp_tok');if(!t)return null;
 async function api(path,opt={}){const t=await getTok();if(!t)throw new Error('noauth');
   const h={Authorization:'Bearer '+t.access};if(opt.body)h['Content-Type']='application/json';
   return fetch('https://api.spotify.com/v1'+path,{...opt,headers:h})}
+
+/* ---------- 網頁播放器 (Web Playback SDK) ---------- */
+let player=null,devId=null,localActive=false,sdkTrack=null,sdkFailed='',sdkState='尚未啟動',sdkTO=0;
+const sdkLog=(m,e)=>{sdkState=m;console.log('[黑膠唱盤] 網頁播放器：'+m,e||'');if(menu.classList.contains('on'))renderDevices()};
+const sdkFail=m=>{sdkFailed=m;clearTimeout(sdkTO);sdkLog('無法啟用：'+m);toast('網頁播放器無法啟用：'+m)};
+const hasStreaming=()=>{const t=store.get('sp_tok');return!!(t&&(t.scope||'').split(' ').includes('streaming'))};
+function initSDK(){
+  if(player||sdkFailed||S.mode!=='live')return;
+  if(!hasStreaming()){$('needAuth').hidden=false;return}
+  sdkLog('載入中…');
+  if(navigator.requestMediaKeySystemAccess)navigator.requestMediaKeySystemAccess('com.widevine.alpha',[{initDataTypes:['cenc'],audioCapabilities:[{contentType:'audio/mp4;codecs="mp4a.40.2"'}]}]).catch(()=>sdkFail('瀏覽器沒有開啟受保護內容（DRM）播放'));
+  window.onSpotifyWebPlaybackSDKReady=()=>{
+    sdkLog('連線中…');
+    player=new Spotify.Player({name:'黑膠唱盤',getOAuthToken:cb=>{getTok().then(t=>t&&cb(t.access))},volume:cfg.vol/100});
+    player.addListener('ready',({device_id})=>{devId=device_id;clearTimeout(sdkTO);sdkFailed='';sdkLog('已就緒');if(cfg.local&&!S.playing)transferHere(false);if(menu.classList.contains('on'))renderDevices()});
+    player.addListener('not_ready',()=>{devId=null;localActive=false});
+    player.addListener('player_state_changed',st=>{localActive=!!st;if(!st)return;
+      S.pos=st.position;S.at=performance.now();S.dur=st.duration||S.dur;S.playing=!st.paused;updPlay();
+      const id=st.track_window?.current_track?.id;if(id!==sdkTrack){sdkTrack=id;setTimeout(poll,300)}});
+    player.addListener('initialization_error',e=>sdkFail('這個瀏覽器不支援（'+(e&&e.message||'初始化失敗')+'）'));
+    player.addListener('authentication_error',e=>{sdkFail('授權不足（'+(e&&e.message||'')+'），請重新授權');$('needAuth').hidden=false});
+    player.addListener('account_error',e=>sdkFail('帳號不符合（'+(e&&e.message||'需要 Premium')+'）'));
+    player.addListener('playback_error',e=>toast('播放失敗'+(e&&e.message?'：'+e.message:'')));
+    player.connect().then(ok=>{if(!ok)sdkFail('Spotify 拒絕連線')}).catch(e=>sdkFail(String(e)));
+    sdkTO=setTimeout(()=>{if(!devId)sdkFail('Spotify 沒有回應（可能是 Personal 方案限制網頁播放）')},15000);
+  };
+  const sc=document.createElement('script');sc.src='https://sdk.scdn.co/spotify-player.js';sc.onerror=()=>sdkFail('播放器程式載入失敗（可能被擴充功能或追蹤防護擋住）');document.head.appendChild(sc);
+}
+async function transferHere(play){if(!devId)return false;const r=await api('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[devId],play})}).catch(()=>null);setTimeout(poll,700);return!!r&&r.ok}
+const useLocal=()=>cfg.local&&devId;
+window.vinylDebug=()=>({sdkState,devId,localActive,scope:(store.get('sp_tok')||{}).scope});
+document.addEventListener('pointerdown',()=>{try{player&&player.activateElement&&player.activateElement()}catch(e){}});
 
 const norm=it=>{if(!it)return null;const ep=it.type==='episode',imgs=ep?(it.images?.length?it.images:it.show?.images||[]):(it.album?.images||[]);
   return{id:it.id||it.uri,uri:it.uri,title:it.name,artist:ep?it.show?.name:(it.artists||[]).map(a=>a.name).join(', '),
@@ -624,6 +686,7 @@ async function poll(){
     if(r.status===204){if(S.playing){S.playing=false;updPlay()}idleMsg(true)}
     else if(r.status===401){logout('授權已失效，請重新連接');return}
     else if(r.ok){const j=await r.json(),t=norm(j.item);idleMsg(false);
+      if(j.device){S.vol=j.device.volume_percent;S.devName=j.device.name;localActive=!!devId&&j.device.id===devId}
       if(t){S.pos=j.progress_ms||0;S.at=performance.now();S.dur=t.dur;S.playing=!!j.is_playing;if(t.id!==curId)showTrack(t);updPlay()}}
   }catch(e){if(e.message==='noauth'){logout();return}}
   pollT=setTimeout(poll,document.hidden?15000:2500);
@@ -633,9 +696,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();wa
 
 async function ctl(method,path,body){
   try{const r=await api(path,{method,body:body?JSON.stringify(body):undefined});
-    if(r.status===404){const d=await (await api('/me/player/devices')).json().catch(()=>({}));const dev=d.devices?.[0];
+    if(r.status===404){const d=devId?{devices:[{id:devId,name:'這個瀏覽器'}]}:await (await api('/me/player/devices')).json().catch(()=>({}));const dev=d.devices?.[0];
       if(dev){await api(path+(path.includes('?')?'&':'?')+'device_id='+dev.id,{method,body:body?JSON.stringify(body):undefined});toast('在「'+dev.name+'」上播放')}
-      else toast('找不到可用的裝置，先打開手機或電腦上的 Spotify')}
+      else toast(sdkFailed?'網頁播放器'+sdkState:'網頁播放器'+sdkState+'，請稍等幾秒再按播放')}
     else if(r.status===403)toast('Spotify 拒絕了這個操作（需要 Premium）');
     setTimeout(poll,500);return r.ok;
   }catch(e){toast('操作失敗');return false}
@@ -646,11 +709,14 @@ function updPlay(){$('pPlay').innerHTML=S.playing?I.pause:I.play;$('pPlay').setA
 function togglePlay(){
   const now=performance.now();
   if(S.mode==='demo'){if(S.playing)S.pos+=now-S.at;S.at=now;S.playing=!S.playing;updPlay();return}
+  if(localActive&&player){player.togglePlay();return}
+  if(useLocal()&&!S.playing){S.at=now;S.playing=true;updPlay();transferHere(true).then(ok=>{if(!ok)toast('從唱片架挑一張專輯開始播放')});return}
   if(S.playing)S.pos+=now-S.at;S.at=now;S.playing=!S.playing;updPlay();ctl('PUT',S.playing?'/me/player/play':'/me/player/pause');
 }
-const next=()=>S.mode==='demo'?demoStep(1):ctl('POST','/me/player/next');
-const prev=()=>S.mode==='demo'?(S.pos+(performance.now()-S.at)>3000?(S.pos=0,S.at=performance.now()):demoStep(-1)):ctl('POST','/me/player/previous');
+const next=()=>S.mode==='demo'?demoStep(1):localActive&&player?player.nextTrack():ctl('POST','/me/player/next');
+const prev=()=>S.mode==='demo'?(S.pos+(performance.now()-S.at)>3000?(S.pos=0,S.at=performance.now()):demoStep(-1)):localActive&&player?player.previousTrack():ctl('POST','/me/player/previous');
 $('pPlay').onclick=e=>{e.stopPropagation();togglePlay()};
+try{const ms=navigator.mediaSession;if(ms){ms.setActionHandler('play',()=>{if(!S.playing)togglePlay()});ms.setActionHandler('pause',()=>{if(S.playing)togglePlay()});ms.setActionHandler('nexttrack',()=>next());ms.setActionHandler('previoustrack',()=>prev())}}catch(e){}
 $('pill').onclick=()=>setView('player');
 
 /* 拖動唱臂 */
@@ -683,7 +749,23 @@ $('mShare').onclick=async()=>{const t=S.track;if(!t)return;const url=t.url||loca
 
 /* ---------- 選單 ---------- */
 const menu=$('menu');
-$('more').onclick=e=>{e.stopPropagation();menu.classList.toggle('on')};
+$('more').onclick=e=>{e.stopPropagation();if(menu.classList.toggle('on'))renderDevices()};
+async function renderDevices(){
+  $('mLive').hidden=S.mode!=='live';if(S.mode!=='live')return;
+  $('vol').value=localActive&&player?cfg.vol:(S.vol??cfg.vol);
+  let list=[];try{const r=await api('/me/player/devices');if(r.ok)list=(await r.json()).devices||[]}catch(e){}
+  if(devId&&!list.some(d=>d.id===devId))list.unshift({id:devId,name:'黑膠唱盤',type:'Computer',is_active:localActive});
+  const stat=devId?'':`<div class="mdv" style="cursor:default">${I.dev}<span>這個瀏覽器<small>${esc(sdkState)}</small></span></div>`;
+  const icon=t=>/phone|smartphone/i.test(t)?I.phone:/speaker|tv|cast/i.test(t)?I.spk:I.dev;
+  $('mDev').innerHTML=stat+(list.length?list.map(d=>`<button class="mdv${d.is_active?' on':''}" data-id="${esc(d.id)}">${icon(d.type||'')}<span>${d.id===devId?'這個瀏覽器':esc(d.name)}<small>${d.id===devId?'在這裡直接播放':esc(d.type||'')}</small></span>${d.is_active?`<span class="ck">${I.check}</span>`:''}</button>`).join('')
+    :'');
+}
+$('mDev').addEventListener('click',async e=>{const b=e.target.closest('.mdv');if(!b)return;const id=b.dataset.id;
+  cfg.local=id===devId;saveCfg();
+  const r=await api('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[id],play:S.playing})}).catch(()=>null);
+  toast(r&&r.ok?'已切換到「'+(id===devId?'這個瀏覽器':b.querySelector('span').firstChild.textContent)+'」':'切換失敗');setTimeout(()=>{poll();renderDevices()},800)});
+let vT=0;$('vol').addEventListener('input',e=>{const v=+e.target.value;clearTimeout(vT);vT=setTimeout(()=>{
+  if(localActive&&player){player.setVolume(v/100);cfg.vol=v;saveCfg()}else api('/me/player/volume?volume_percent='+v,{method:'PUT'}).catch(()=>{})},120)});
 document.addEventListener('pointerdown',e=>{if(menu.classList.contains('on')&&!menu.contains(e.target)&&!e.target.closest('#more'))menu.classList.remove('on')});
 menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu.classList.remove('on')));
 
@@ -725,7 +807,7 @@ let bq=0;function blurShelf(){if(bq)return;bq=requestAnimationFrame(()=>{bq=0;co
 $('shelf').addEventListener('scroll',blurShelf,{passive:true});
 $('shelf').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('shelf').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 function pickAlbum(el){const a=shown[+el.dataset.i];if(!a)return;el.classList.add('pick');toast('正在播放《'+a.title+'》');
-  if(S.mode==='demo'){const i=DEMO.findIndex(d=>d.uri===a.uri);demoSet(i<0?0:i,true)}else ctl('PUT','/me/player/play',{context_uri:a.uri});
+  if(S.mode==='demo'){const i=DEMO.findIndex(d=>d.uri===a.uri);demoSet(i<0?0:i,true)}else ctl('PUT','/me/player/play'+(useLocal()?'?device_id='+devId:''),{context_uri:a.uri});
   setTimeout(()=>{el.classList.remove('pick');setView('player')},750)}
 $('shelf').addEventListener('click',e=>{const el=e.target.closest('.alb');if(el)pickAlbum(el)});
 $('shelf').addEventListener('keydown',e=>{if(e.key==='Enter'){const el=e.target.closest('.alb');if(el)pickAlbum(el)}});
@@ -785,7 +867,7 @@ function renderSettings(){
   $('accBtn').textContent=on?'管理':'立即開始';
   $('svcStatus').classList.toggle('on',on);$('svcStatus').lastChild.textContent=on?'已連接'+(me?'：'+me:''):'尚未連接';
   $('bLogout').hidden=!on;$('bLogin').textContent=on?'重新授權':'登入並授權';
-  $('swWake').checked=cfg.wake;$('swSleeve').checked=cfg.sleeve;$('swTint').checked=cfg.tint;$('swCredits').checked=cfg.credits;$('signIn').value=cfg.sign;
+  $('swWake').checked=cfg.wake;$('swSleeve').checked=cfg.sleeve;$('swTint').checked=cfg.tint;$('swCredits').checked=cfg.credits;$('swLocal').checked=cfg.local;$('signIn').value=cfg.sign;
   renderStyleOpts();
 }
 $('accBtn').onclick=()=>go('service');
@@ -796,7 +878,7 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(REDIRECT);$
 $('bLogin').onclick=()=>{const v=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(v)){$('warn').textContent='Client ID 應為 32 碼英數字。';$('cid').focus();return}login(v)};
 $('bLogout').onclick=()=>{logout('已登出');closeSheet()};
 const bindSw=(id,key,fn)=>$(id).onchange=e=>{cfg[key]=e.target.checked;saveCfg();fn&&fn()};
-bindSw('swSleeve','sleeve',applyVisual);bindSw('swCredits','credits',applyVisual);bindSw('swTint','tint',()=>S.pal&&setPal(S.pal));bindSw('swWake','wake',wake);
+bindSw('swSleeve','sleeve',applyVisual);bindSw('swCredits','credits',applyVisual);bindSw('swTint','tint',()=>S.pal&&setPal(S.pal));bindSw('swWake','wake',wake);bindSw('swLocal','local',()=>{if(cfg.local&&devId)transferHere(S.playing)});
 $('signIn').oninput=e=>{cfg.sign=e.target.value.trim();saveCfg();applyVisual()};
 
 /* 全螢幕＋常亮 */
@@ -812,7 +894,8 @@ $('cDemo').onclick=()=>{store.set('vx_demo_ok',true);showConnect();if(!S.playing
 
 /* ---------- 其他 ---------- */
 let tT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
-function logout(m){store.del('sp_tok');clearTimeout(pollT);S.mode='demo';me=null;libData={};curId=curId;demoSet(0,false);showConnect();if(m)toast(m)}
+function logout(m){try{player&&player.disconnect()}catch(e){}player=null;devId=null;localActive=false;$('needAuth').hidden=true;store.del('sp_tok');clearTimeout(pollT);S.mode='demo';me=null;libData={};curId=curId;demoSet(0,false);showConnect();if(m)toast(m)}
+$('needAuth').onclick=()=>login(store.get('sp_cid'));
 document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;
   if(e.key==='Escape'){if($('sheetWrap').classList.contains('on'))closeSheet();else if(menu.classList.contains('on'))menu.classList.remove('on');else if(S.view!=='player')setView('player');return}
   if($('sheetWrap').classList.contains('on'))return;
@@ -831,7 +914,7 @@ buildStage();requestAnimationFrame(frame);
     catch(e){toast('授權失敗：確認 Redirect URI、Client ID，以及帳號已加入 User Management')}}
   if(await getTok()){S.mode='live';showConnect();
     try{const r=await api('/me');if(r.ok){const j=await r.json();me=j.display_name||j.id}}catch(e){}
-    poll()}
+    poll();initSDK()}
   else{demoSet(0,false);showConnect()}
 })();
 }
